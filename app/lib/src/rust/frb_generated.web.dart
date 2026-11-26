@@ -7,12 +7,15 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/app.dart';
+import 'api/export.dart';
 import 'api/image.dart';
 import 'api/layout.dart';
+import 'compose.dart';
 
 import 'dart:async';
 import 'dart:convert';
 
+import 'export.dart';
 import 'frb_generated.dart';
 import 'geometry.dart';
 import 'layout/model.dart';
@@ -54,6 +57,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ExportEvent> dco_decode_StreamSink_export_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -63,19 +71,52 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlbumTemplate dco_decode_box_autoadd_album_template(dynamic raw);
 
   @protected
+  Composition dco_decode_box_autoadd_composition(dynamic raw);
+
+  @protected
+  ExportReport dco_decode_box_autoadd_export_report(dynamic raw);
+
+  @protected
+  ExportSettings dco_decode_box_autoadd_export_settings(dynamic raw);
+
+  @protected
   Insets dco_decode_box_autoadd_insets(dynamic raw);
 
   @protected
   PageLayout dco_decode_box_autoadd_page_layout(dynamic raw);
 
   @protected
+  Placement dco_decode_box_autoadd_placement(dynamic raw);
+
+  @protected
   RectMm dco_decode_box_autoadd_rect_mm(dynamic raw);
+
+  @protected
+  Composition dco_decode_composition(dynamic raw);
+
+  @protected
+  ExportEvent dco_decode_export_event(dynamic raw);
+
+  @protected
+  ExportReport dco_decode_export_report(dynamic raw);
+
+  @protected
+  ExportSettings dco_decode_export_settings(dynamic raw);
+
+  @protected
+  ExportedFile dco_decode_exported_file(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  GapMode dco_decode_gap_mode(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  ImageGroup dco_decode_image_group(dynamic raw);
 
   @protected
   Insets dco_decode_insets(dynamic raw);
@@ -85,6 +126,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AlbumTemplate> dco_decode_list_album_template(dynamic raw);
+
+  @protected
+  List<ExportedFile> dco_decode_list_exported_file(dynamic raw);
+
+  @protected
+  List<ImageGroup> dco_decode_list_image_group(dynamic raw);
 
   @protected
   List<PocketColumn> dco_decode_list_pocket_column(dynamic raw);
@@ -105,19 +152,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SlotSpec> dco_decode_list_slot_spec(dynamic raw);
 
   @protected
+  List<TileMapping> dco_decode_list_tile_mapping(dynamic raw);
+
+  @protected
+  ExportReport? dco_decode_opt_box_autoadd_export_report(dynamic raw);
+
+  @protected
   Insets? dco_decode_opt_box_autoadd_insets(dynamic raw);
 
   @protected
   PageLayout? dco_decode_opt_box_autoadd_page_layout(dynamic raw);
 
   @protected
+  Placement? dco_decode_opt_box_autoadd_placement(dynamic raw);
+
+  @protected
   RectMm? dco_decode_opt_box_autoadd_rect_mm(dynamic raw);
+
+  @protected
+  OutputFormat dco_decode_output_format(dynamic raw);
 
   @protected
   PageLayout dco_decode_page_layout(dynamic raw);
 
   @protected
   PageSide dco_decode_page_side(dynamic raw);
+
+  @protected
+  Placement dco_decode_placement(dynamic raw);
 
   @protected
   PocketColumn dco_decode_pocket_column(dynamic raw);
@@ -148,6 +210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SlotSpec dco_decode_slot_spec(dynamic raw);
+
+  @protected
+  TileMapping dco_decode_tile_mapping(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -186,6 +251,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ExportEvent> sse_decode_StreamSink_export_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -197,19 +267,56 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Composition sse_decode_box_autoadd_composition(SseDeserializer deserializer);
+
+  @protected
+  ExportReport sse_decode_box_autoadd_export_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ExportSettings sse_decode_box_autoadd_export_settings(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Insets sse_decode_box_autoadd_insets(SseDeserializer deserializer);
 
   @protected
   PageLayout sse_decode_box_autoadd_page_layout(SseDeserializer deserializer);
 
   @protected
+  Placement sse_decode_box_autoadd_placement(SseDeserializer deserializer);
+
+  @protected
   RectMm sse_decode_box_autoadd_rect_mm(SseDeserializer deserializer);
+
+  @protected
+  Composition sse_decode_composition(SseDeserializer deserializer);
+
+  @protected
+  ExportEvent sse_decode_export_event(SseDeserializer deserializer);
+
+  @protected
+  ExportReport sse_decode_export_report(SseDeserializer deserializer);
+
+  @protected
+  ExportSettings sse_decode_export_settings(SseDeserializer deserializer);
+
+  @protected
+  ExportedFile sse_decode_exported_file(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  GapMode sse_decode_gap_mode(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  ImageGroup sse_decode_image_group(SseDeserializer deserializer);
 
   @protected
   Insets sse_decode_insets(SseDeserializer deserializer);
@@ -221,6 +328,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AlbumTemplate> sse_decode_list_album_template(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ExportedFile> sse_decode_list_exported_file(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ImageGroup> sse_decode_list_image_group(SseDeserializer deserializer);
 
   @protected
   List<PocketColumn> sse_decode_list_pocket_column(
@@ -245,6 +360,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SlotSpec> sse_decode_list_slot_spec(SseDeserializer deserializer);
 
   @protected
+  List<TileMapping> sse_decode_list_tile_mapping(SseDeserializer deserializer);
+
+  @protected
+  ExportReport? sse_decode_opt_box_autoadd_export_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Insets? sse_decode_opt_box_autoadd_insets(SseDeserializer deserializer);
 
   @protected
@@ -253,13 +376,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Placement? sse_decode_opt_box_autoadd_placement(SseDeserializer deserializer);
+
+  @protected
   RectMm? sse_decode_opt_box_autoadd_rect_mm(SseDeserializer deserializer);
+
+  @protected
+  OutputFormat sse_decode_output_format(SseDeserializer deserializer);
 
   @protected
   PageLayout sse_decode_page_layout(SseDeserializer deserializer);
 
   @protected
   PageSide sse_decode_page_side(SseDeserializer deserializer);
+
+  @protected
+  Placement sse_decode_placement(SseDeserializer deserializer);
 
   @protected
   PocketColumn sse_decode_pocket_column(SseDeserializer deserializer);
@@ -290,6 +422,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SlotSpec sse_decode_slot_spec(SseDeserializer deserializer);
+
+  @protected
+  TileMapping sse_decode_tile_mapping(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -337,6 +472,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_export_event_Sse(
+    RustStreamSink<ExportEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -345,6 +486,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_album_template(
     AlbumTemplate self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_composition(
+    Composition self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_export_report(
+    ExportReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_export_settings(
+    ExportSettings self,
     SseSerializer serializer,
   );
 
@@ -358,13 +517,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_placement(
+    Placement self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_rect_mm(RectMm self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_composition(Composition self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_event(ExportEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_report(ExportReport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_settings(
+    ExportSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_exported_file(ExportedFile self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_gap_mode(GapMode self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_image_group(ImageGroup self, SseSerializer serializer);
 
   @protected
   void sse_encode_insets(Insets self, SseSerializer serializer);
@@ -375,6 +564,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_album_template(
     List<AlbumTemplate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_exported_file(
+    List<ExportedFile> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_image_group(
+    List<ImageGroup> self,
     SseSerializer serializer,
   );
 
@@ -412,6 +613,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_slot_spec(List<SlotSpec> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tile_mapping(
+    List<TileMapping> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_export_report(
+    ExportReport? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_insets(
     Insets? self,
     SseSerializer serializer,
@@ -424,16 +637,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_placement(
+    Placement? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_rect_mm(
     RectMm? self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_output_format(OutputFormat self, SseSerializer serializer);
+
+  @protected
   void sse_encode_page_layout(PageLayout self, SseSerializer serializer);
 
   @protected
   void sse_encode_page_side(PageSide self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_placement(Placement self, SseSerializer serializer);
 
   @protected
   void sse_encode_pocket_column(PocketColumn self, SseSerializer serializer);
@@ -470,6 +695,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_slot_spec(SlotSpec self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tile_mapping(TileMapping self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

@@ -1,7 +1,6 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tile_boss/app.dart';
 import 'package:tile_boss/core/album.dart';
@@ -9,22 +8,6 @@ import 'package:tile_boss/src/rust/api/app.dart';
 import 'package:tile_boss/src/rust/api/image.dart';
 
 import 'support.dart';
-
-/// Render a solid-colour PNG of the given size to a temp file.
-Future<String> writeTestPng(int width, int height) async {
-  final recorder = ui.PictureRecorder();
-  Canvas(recorder).drawRect(
-    Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
-    Paint()..color = const Color(0xFF3366CC),
-  );
-  final image = await recorder.endRecording().toImage(width, height);
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  final dir = await Directory.systemTemp.createTemp('tile_boss_test');
-  final file = File('${dir.path}/sample.png');
-  await file.writeAsBytes(bytes!.buffer.asUint8List());
-  return file.path;
-}
 
 void main() {
   setUpIntegration();
@@ -47,11 +30,14 @@ void main() {
   });
 
   test('reports a missing file as an error', () async {
-    expect(openImage(path: '/nonexistent/photo.jpg'), throwsA(anything));
+    await expectLater(
+      openImage(path: '/nonexistent/photo.jpg'),
+      throwsA(isA<AnyhowException>()),
+    );
   });
 
   testWidgets('shows empty state on launch', (tester) async {
-    await tester.pumpWidget(const TileBossApp());
+    await tester.pumpWidget(const ProviderScope(child: TileBossApp()));
     expect(find.text('Open a photo to start'), findsOneWidget);
     expect(find.byKey(const Key('open-photo')), findsOneWidget);
   });
@@ -81,7 +67,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const root = Key('root');
     await tester.pumpWidget(
-      const RepaintBoundary(key: root, child: TileBossApp()),
+      const RepaintBoundary(
+        key: root,
+        child: ProviderScope(child: TileBossApp()),
+      ),
     );
     await tester.tap(find.text('Album'));
     await tester.pumpAndSettle();

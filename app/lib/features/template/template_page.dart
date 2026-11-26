@@ -1,42 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/album.dart';
+import '../../core/state.dart';
 import '../../core/widgets/glass_card.dart';
 import 'spread_schematic.dart';
 
-/// Milestone 2: pick a preset album and tune its measurements live.
-class TemplatePage extends StatefulWidget {
+/// Pick a preset album and tune its measurements live.
+class TemplatePage extends ConsumerStatefulWidget {
   const TemplatePage({super.key});
 
   @override
-  State<TemplatePage> createState() => _TemplatePageState();
+  ConsumerState<TemplatePage> createState() => _TemplatePageState();
 }
 
-class _TemplatePageState extends State<TemplatePage> {
+class _TemplatePageState extends ConsumerState<TemplatePage> {
   late final List<AlbumTemplate> _presets = albumPresets();
-  late AlbumTemplate _template = _presets.first;
 
-  void _update(AlbumTemplate t) => setState(() => _template = t);
+  AlbumTemplate get _template => ref.read(templateProvider);
+
+  void _update(AlbumTemplate t) => ref.read(templateProvider.notifier).set(t);
 
   void _updatePage(PageLayout p) => _update(_template.copyWith(left: p));
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    ResolvedSpread? spread;
-    String? error;
-    try {
-      spread = resolveTemplate(template: _template);
-    } catch (e) {
-      error = e.toString();
-    }
+    final template = ref.watch(templateProvider);
+    final (:spread, :error) = ref.watch(resolvedSpreadProvider);
 
     final schematic = GlassCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_template.name, style: text.titleMedium),
+          Text(template.name, style: text.titleMedium),
           const SizedBox(height: 4),
           Text(
             spread == null
@@ -74,7 +72,7 @@ class _TemplatePageState extends State<TemplatePage> {
 
     final controls = _Controls(
       presets: _presets,
-      template: _template,
+      template: template,
       onTemplate: _update,
       onPage: _updatePage,
     );

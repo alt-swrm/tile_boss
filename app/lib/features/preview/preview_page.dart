@@ -1,95 +1,72 @@
-import 'dart:ui' as ui;
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/rust_image.dart';
+import '../../core/state.dart';
 import '../../core/widgets/glass_card.dart';
-import '../../src/rust/api/image.dart';
+
+const imageTypes = XTypeGroup(
+  label: 'Images',
+  extensions: ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff'],
+  mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/tiff'],
+);
 
 /// Open a photo, decode it in Rust, show a downscaled preview.
-class PreviewPage extends StatefulWidget {
+class PreviewPage extends ConsumerWidget {
   const PreviewPage({super.key});
 
-  static const previewMaxSide = 2048;
-
-  @override
-  State<PreviewPage> createState() => _PreviewPageState();
-}
-
-class _PreviewPageState extends State<PreviewPage> {
-  static const _images = XTypeGroup(
-    label: 'Images',
-    extensions: ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff'],
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/tiff'],
-  );
-
-  SourceImage? _source;
-  ui.Image? _preview;
-  int? _previewMs;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _source?.dispose();
-    _preview?.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickAndOpen() async {
-    final file = await openFile(acceptedTypeGroups: const [_images]);
+  Future<void> _pickAndOpen(WidgetRef ref) async {
+    final file = await openFile(acceptedTypeGroups: const [imageTypes]);
     if (file == null) return;
-    await openPath(file.path);
-  }
-
-  Future<void> openPath(String path) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final source = await openImage(path: path);
-      final preview = await source.preview(maxSide: PreviewPage.previewMaxSide);
-      final uiImage = await previewToUiImage(preview);
-      if (!mounted) {
-        source.dispose();
-        uiImage.dispose();
-        return;
-      }
-      setState(() {
-        _source?.dispose();
-        _preview?.dispose();
-        _source = source;
-        _preview = uiImage;
-        _previewMs = preview.elapsedMs;
-      });
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await ref.read(photoProvider.notifier).open(file.path);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final state = ref.watch(photoProvider);
+    final photo = state.photo;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: GlassCard(
             padding: const EdgeInsets.all(16),
-            child: _buildCanvas(text),
+            child: state.loading
+                ? const Center(child: CircularProgressIndicator())
+                : photo == null
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.photo_outlined,
+                          size: 64,
+                          color: text.bodyMedium?.color,
+                        ),
+                        const SizedBox(height: 12),
+                        Text('Open a photo to start', style: text.titleMedium),
+                      ],
+                    ),
+                  )
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: RawImage(
+                      key: const Key('preview'),
+                      image: photo.preview,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: 16),
-        if (_source != null) _InfoRow(source: _source!, previewMs: _previewMs),
-        if (_error != null)
+        if (photo != null) _InfoRow(photo: photo),
+        if (state.error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              _error!,
+              state.error.toString(),
               style: text.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.error,
               ),
@@ -99,7 +76,7 @@ class _PreviewPageState extends State<PreviewPage> {
         Center(
           child: FilledButton.icon(
             key: const Key('open-photo'),
-            onPressed: _busy ? null : _pickAndOpen,
+            onPressed: state.loading ? null : () => _pickAndOpen(ref),
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: const Text('Open photo'),
           ),
@@ -107,62 +84,55 @@ class _PreviewPageState extends State<PreviewPage> {
       ],
     );
   }
-
-  Widget _buildCanvas(TextTheme text) {
-    if (_busy) return const Center(child: CircularProgressIndicator());
-    final preview = _preview;
-    if (preview == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.photo_outlined, size: 64, color: text.bodyMedium?.color),
-            const SizedBox(height: 12),
-            Text('Open a photo to start', style: text.titleMedium),
-          ],
-        ),
-      );
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: RawImage(
-        key: const Key('preview'),
-        image: preview,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-      ),
-    );
-  }
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.source, required this.previewMs});
+  const _InfoRow({required this.photo});
 
-  final SourceImage source;
-  final int? previewMs;
+  final Photo photo;
 
   @override
   Widget build(BuildContext context) {
-    final mp = source.width * source.height / 1e6;
+    final s = photo.source;
+    final mp = s.width * s.height / 1e6;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       alignment: WrapAlignment.center,
       children: [
-        _chip(Icons.aspect_ratio, '${source.width} × ${source.height}'),
-        _chip(Icons.grid_on, '${mp.toStringAsFixed(1)} MP'),
-        _chip(Icons.memory, 'decode ${source.decodeMs} ms'),
-        if (previewMs != null) _chip(Icons.compress, 'preview $previewMs ms'),
+        InfoChip(icon: Icons.aspect_ratio, label: '${s.width} × ${s.height}'),
+        InfoChip(icon: Icons.grid_on, label: '${mp.toStringAsFixed(1)} MP'),
+        InfoChip(icon: Icons.memory, label: 'decode ${s.decodeMs} ms'),
+        InfoChip(icon: Icons.compress, label: 'preview ${photo.previewMs} ms'),
       ],
     );
   }
+}
 
-  Widget _chip(IconData icon, String label) => GlassCard(
+/// Small glass pill with an icon and a label.
+class InfoChip extends StatelessWidget {
+  const InfoChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
     radius: 999,
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Icon(icon, size: 16), const SizedBox(width: 6), Text(label)],
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 6),
+        Text(label, style: TextStyle(color: color)),
+      ],
     ),
   );
 }

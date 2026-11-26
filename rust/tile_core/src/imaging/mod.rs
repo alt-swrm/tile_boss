@@ -82,6 +82,71 @@ pub fn resize(image: &DynamicImage, width: u32, height: u32) -> Result<DynamicIm
     Ok(dst)
 }
 
+/// Resize the sub-pixel region `(left, top, width, height)` of `image` to
+/// exactly `out_w`×`out_h` with Lanczos3, returning RGB8.
+pub fn resize_region_rgb8(
+    image: &DynamicImage,
+    region: (f64, f64, f64, f64),
+    out_w: u32,
+    out_h: u32,
+) -> Result<image::RgbImage> {
+    let converted;
+    let src = match image {
+        DynamicImage::ImageRgb8(_) | DynamicImage::ImageRgb16(_) | DynamicImage::ImageLuma8(_) => {
+            image
+        }
+        _ => {
+            // Alpha and float formats: resize in RGB8 (photos rarely have them).
+            converted = DynamicImage::ImageRgb8(image.to_rgb8());
+            &converted
+        }
+    };
+    let mut dst = DynamicImage::new(out_w, out_h, src.color());
+    let (left, top, width, height) = region;
+    let options = ResizeOptions::new()
+        .resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3))
+        .crop(left, top, width, height);
+    Resizer::new()
+        .resize(src, &mut dst, &options)
+        .map_err(|e: fr::ResizeError| ImagingError::Resize(e.to_string()))?;
+    Ok(dst.into_rgb8())
+}
+
+/// Catmull-Rom bicubic sample of an RGB8 image at pixel coordinates where
+/// `(0.0, 0.0)` is the centre of the top-left pixel. Edges are clamped.
+pub fn sample_bicubic(img: &image::RgbImage, x: f64, y: f64) -> [u8; 3] {
+    fn weights(t: f64) -> [f64; 4] {
+        let t2 = t * t;
+        let t3 = t2 * t;
+        [
+            0.5 * (-t3 + 2.0 * t2 - t),
+            0.5 * (3.0 * t3 - 5.0 * t2 + 2.0),
+            0.5 * (-3.0 * t3 + 4.0 * t2 + t),
+            0.5 * (t3 - t2),
+        ]
+    }
+    let (w, h) = (img.width() as i64, img.height() as i64);
+    let x = x.clamp(0.0, (w - 1) as f64);
+    let y = y.clamp(0.0, (h - 1) as f64);
+    let (x0, y0) = (x.floor() as i64, y.floor() as i64);
+    let (wx, wy) = (weights(x - x0 as f64), weights(y - y0 as f64));
+    let raw = img.as_raw();
+    let mut acc = [0.0f64; 3];
+    for (j, wyj) in wy.iter().enumerate() {
+        let yy = (y0 - 1 + j as i64).clamp(0, h - 1);
+        let row = (yy * w) as usize * 3;
+        for (i, wxi) in wx.iter().enumerate() {
+            let xx = (x0 - 1 + i as i64).clamp(0, w - 1) as usize;
+            let p = &raw[row + xx * 3..row + xx * 3 + 3];
+            let k = wxi * wyj;
+            acc[0] += p[0] as f64 * k;
+            acc[1] += p[1] as f64 * k;
+            acc[2] += p[2] as f64 * k;
+        }
+    }
+    acc.map(|v| v.round().clamp(0.0, 255.0) as u8)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,6 +177,30 @@ mod tests {
         let p = preview(&img, 1024).unwrap();
         assert_eq!(p.dimensions(), (1024, 683));
         assert_eq!(p.as_raw().len(), 1024 * 683 * 4);
+    }
+
+    #[test]
+    fn bicubic_hits_pixels_exactly_and_clamps() {
+        let img = RgbImage::from_fn(4, 4, |x, y| Rgb([(x * 60) as u8, (y * 60) as u8, 7]));
+        assert_eq!(sample_bicubic(&img, 2.0, 1.0), [120, 60, 7]);
+        assert_eq!(sample_bicubic(&img, -5.0, 99.0), [0, 180, 7]);
+        // halfway on a linear ramp
+        assert_eq!(sample_bicubic(&img, 1.5, 0.0), [90, 0, 7]);
+    }
+
+    #[test]
+    fn resize_region_crops_subpixel() {
+        let img = DynamicImage::ImageRgb8(RgbImage::from_fn(100, 10, |x, _| {
+            if x < 50 {
+                Rgb([255, 0, 0])
+            } else {
+                Rgb([0, 0, 255])
+            }
+        }));
+        let out = resize_region_rgb8(&img, (40.0, 0.0, 20.0, 10.0), 20, 10).unwrap();
+        assert_eq!(out.dimensions(), (20, 10));
+        assert!(out.get_pixel(2, 5)[0] > 200);
+        assert!(out.get_pixel(17, 5)[2] > 200);
     }
 
     #[test]

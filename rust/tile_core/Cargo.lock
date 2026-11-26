@@ -1497,6 +1497,8 @@ dependencies = [
  "fast_image_resize",
  "flutter_rust_bridge",
  "image",
+ "png",
+ "rayon",
  "serde",
  "serde_json",
  "tempfile",

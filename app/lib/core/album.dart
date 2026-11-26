@@ -1,11 +1,15 @@
-/// Album template types from the Rust core plus Dart-side copy helpers
+/// Album, composition and export types from the Rust core plus Dart-side
+/// copy helpers
 /// (generated classes are immutable and have no copyWith).
 library;
 
 import '../src/rust/geometry.dart';
 import '../src/rust/layout/model.dart';
 
+export '../src/rust/api/export.dart';
 export '../src/rust/api/layout.dart';
+export '../src/rust/compose.dart';
+export '../src/rust/export.dart';
 export '../src/rust/geometry.dart';
 export '../src/rust/layout/model.dart';
 export '../src/rust/layout/resolve.dart';

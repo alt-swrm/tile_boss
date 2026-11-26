@@ -156,9 +156,11 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
 
 1. ✅ **Skeleton (Linux)** — Flutter app, Rust crate, FRB bridge, open image → preview.
 2. ✅ **Template model** — column builder, mirror, spine gap, insets, JSON, tests.
-3. **Geometry + export** — window mapping, parallel export to folders, report,
-   calibration sheet. *(Usable end-to-end via a minimal UI here.)*
-4. **Spread editor** — canvas, slot assignment, multi-photo groups, transforms, DPI warnings.
+3. ✅ **Geometry + export** — window/split mapping, Lanczos + bicubic tile
+   renderer, parallel export to folders with DPI metadata, report,
+   calibration sheet; Print tab (single photo over all pockets, auto fit).
+4. **Spread editor** — canvas, slot assignment, multi-photo groups, pan/zoom/
+   rotate transforms, assembly map export (rendered in Flutter), multiple spreads.
 5. **Template editor UI** — measurement form, schematic, nudges, presets library.
 6. **Design pass** — gradient/glass theme, animations, dark mode.
 7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.

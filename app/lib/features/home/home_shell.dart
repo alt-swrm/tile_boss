@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/gradient_background.dart';
 import '../../src/rust/api/app.dart';
 import '../preview/preview_page.dart';
+import '../print/print_page.dart';
 import '../template/template_page.dart';
 
 class HomeShell extends StatefulWidget {
@@ -43,7 +44,11 @@ class _HomeShellState extends State<HomeShell> {
                 Expanded(
                   child: IndexedStack(
                     index: _tab,
-                    children: const [PreviewPage(), TemplatePage()],
+                    children: const [
+                      PreviewPage(),
+                      TemplatePage(),
+                      PrintPage(),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -63,6 +68,10 @@ class _HomeShellState extends State<HomeShell> {
             NavigationDestination(
               icon: Icon(Icons.auto_stories_outlined),
               label: 'Album',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.print_outlined),
+              label: 'Print',
             ),
           ],
         ),
