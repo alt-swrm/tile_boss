@@ -45,6 +45,9 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
   Object? _error;
   bool _loading = false;
   _Sort _sort = _Sort.name;
+
+  /// Show videos / unsupported files that only pretend to be photos.
+  bool _showOthers = false;
   final _selected = <String>{};
   String? _focused;
   int? _anchor;
@@ -83,8 +86,17 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
 
   List<DirEntry> get _folders => [...?_listing?.entries.where((e) => e.isDir)];
 
+  /// Openable: recognised photos, plus unknown content the decoder may handle.
+  static bool _isPhoto(DirEntry e) =>
+      !e.isDir && (e.kind == 'photo' || e.kind == 'unknown');
+
+  /// Files with a photo extension whose content is something else.
+  List<DirEntry> get _others => [
+    ...?_listing?.entries.where((e) => !e.isDir && !_isPhoto(e)),
+  ];
+
   List<DirEntry> get _images {
-    final list = [...?_listing?.entries.where((e) => !e.isDir)];
+    final list = [...?_listing?.entries.where(_isPhoto)];
     if (_sort == _Sort.date) {
       list.sort((a, b) => b.modifiedMs.compareTo(a.modifiedMs));
     }
@@ -149,8 +161,12 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
   Widget build(BuildContext context) {
     final settings = ref.watch(pickerSettingsProvider);
     final images = _images;
-    final focusedEntry = images.where((e) => e.path == _focused).firstOrNull;
-    final count = _selected.isEmpty && _focused != null ? 1 : _selected.length;
+    final focusedEntry = _listing?.entries
+        .where((e) => e.path == _focused)
+        .firstOrNull;
+    final focusedIsPhoto = focusedEntry != null && _isPhoto(focusedEntry);
+    final count = _selected.isEmpty && focusedIsPhoto ? 1 : _selected.length;
+    final hiddenOthers = _showOthers ? 0 : _others.length;
 
     return CallbackShortcuts(
       bindings: {
@@ -208,7 +224,7 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
                           child: _grid(settings.thumbSize.extent, images),
                         ),
                         const Divider(height: 1),
-                        _footer(count),
+                        _footer(count, hiddenOthers),
                       ],
                     ),
                   ),
@@ -241,7 +257,11 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
       );
     }
     final folders = _folders;
-    if (_listing != null && folders.isEmpty && images.isEmpty) {
+    final others = _showOthers ? _others : const <DirEntry>[];
+    if (_listing != null &&
+        folders.isEmpty &&
+        images.isEmpty &&
+        others.isEmpty) {
       return Center(
         child: Text('No photos or folders here', style: text.bodyLarge),
       );
@@ -255,7 +275,7 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
         crossAxisSpacing: 10,
         childAspectRatio: 0.82,
       ),
-      itemCount: folders.length + images.length,
+      itemCount: folders.length + images.length + others.length,
       itemBuilder: (context, i) {
         if (i < folders.length) {
           final f = folders[i];
@@ -263,6 +283,15 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
             key: Key('folder:${f.name}'),
             entry: f,
             onOpen: () => _open(f.path),
+          );
+        }
+        if (i >= folders.length + images.length) {
+          final o = others[i - folders.length - images.length];
+          return _OtherTile(
+            key: Key('other:${o.name}'),
+            entry: o,
+            focused: _focused == o.path,
+            onTap: () => setState(() => _focused = o.path),
           );
         }
         final k = i - folders.length;
@@ -279,12 +308,30 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
     );
   }
 
-  Widget _footer(int count) {
+  Widget _footer(int count, int hiddenOthers) {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       child: Row(
         children: [
+          if (hiddenOthers > 0 || _showOthers && _others.isNotEmpty) ...[
+            TextButton.icon(
+              key: const Key('toggle-others'),
+              onPressed: () => setState(() => _showOthers = !_showOthers),
+              icon: Icon(
+                _showOthers
+                    ? Icons.visibility_off_outlined
+                    : Icons.videocam_off_outlined,
+                size: 18,
+              ),
+              label: Text(
+                _showOthers
+                    ? 'Hide non-photos'
+                    : '$hiddenOthers non-photo file${hiddenOthers == 1 ? '' : 's'} hidden · Show',
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Text(
               count == 0
@@ -658,6 +705,86 @@ class _ThumbTileState extends ConsumerState<_ThumbTile> {
   }
 }
 
+/// (icon, short label, explanation) for files that are not usable photos.
+(IconData, String, String) _otherKind(DirEntry e) => switch (e.kind) {
+  'video' => (
+    Icons.videocam_outlined,
+    'Video',
+    'This file is a video, even though its name looks like a photo. Phone backup apps '
+        'sometimes save videos (or the video part of motion photos) this way. '
+        'Tile Boss can only use photos.',
+  ),
+  'unsupported-photo' => (
+    Icons.hide_image_outlined,
+    'HEIC/AVIF',
+    'This is a HEIC/HEIF or AVIF photo, which Tile Boss cannot open yet. Convert it to JPEG to use it.',
+  ),
+  _ => (
+    Icons.do_not_disturb_on_outlined,
+    'Empty',
+    'This file has no image data, probably an incomplete copy.',
+  ),
+};
+
+/// Dimmed tile for a file that only looks like a photo by its name.
+class _OtherTile extends StatelessWidget {
+  const _OtherTile({
+    super.key,
+    required this.entry,
+    required this.focused,
+    required this.onTap,
+  });
+
+  final DirEntry entry;
+  final bool focused;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (icon, label, _) = _otherKind(entry);
+    return Opacity(
+      opacity: 0.6,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Column(
+          children: [
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: focused ? scheme.outline : Colors.transparent,
+                    width: 2.5,
+                  ),
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 40, color: scheme.outline),
+                    const SizedBox(height: 4),
+                    Text(label, style: Theme.of(context).textTheme.labelMedium),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              entry.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Large preview of the focused photo with its size and print resolution.
 class _PreviewPane extends ConsumerWidget {
   const _PreviewPane({required this.entry});
@@ -678,6 +805,25 @@ class _PreviewPane extends ConsumerWidget {
             style: text.bodyMedium,
           ),
         ),
+      );
+    }
+    if (!e.isDir && e.kind != 'photo' && e.kind != 'unknown') {
+      final (icon, label, why) = _otherKind(e);
+      return ListView(
+        key: const Key('browser-preview'),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Icon(icon, size: 64, color: Theme.of(context).colorScheme.outline),
+          const SizedBox(height: 12),
+          Text(e.name, style: text.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            '$label · ${(e.sizeBytes.toDouble() / 1e6).toStringAsFixed(1)} MB',
+            style: text.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Text(why, key: const Key('not-a-photo'), style: text.bodyMedium),
+        ],
       );
     }
     return ListView(

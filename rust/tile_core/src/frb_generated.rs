@@ -1233,12 +1233,14 @@ impl SseDecode for crate::browse::DirEntry {
         let mut var_isDir = <bool>::sse_decode(deserializer);
         let mut var_sizeBytes = <u64>::sse_decode(deserializer);
         let mut var_modifiedMs = <i64>::sse_decode(deserializer);
+        let mut var_kind = <String>::sse_decode(deserializer);
         return crate::browse::DirEntry {
             name: var_name,
             path: var_path,
             is_dir: var_isDir,
             size_bytes: var_sizeBytes,
             modified_ms: var_modifiedMs,
+            kind: var_kind,
         };
     }
 }
@@ -2123,6 +2125,7 @@ impl flutter_rust_bridge::IntoDart for crate::browse::DirEntry {
             self.is_dir.into_into_dart().into_dart(),
             self.size_bytes.into_into_dart().into_dart(),
             self.modified_ms.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2796,6 +2799,7 @@ impl SseEncode for crate::browse::DirEntry {
         <bool>::sse_encode(self.is_dir, serializer);
         <u64>::sse_encode(self.size_bytes, serializer);
         <i64>::sse_encode(self.modified_ms, serializer);
+        <String>::sse_encode(self.kind, serializer);
     }
 }
 

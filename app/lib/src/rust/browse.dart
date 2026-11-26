@@ -16,12 +16,17 @@ class DirEntry {
   /// Milliseconds since the Unix epoch (0 when unknown).
   final PlatformInt64 modifiedMs;
 
+  /// Real content, sniffed from the first bytes: `folder`, `photo`,
+  /// `video`, `unsupported-photo` (HEIC/AVIF), `empty` or `unknown`.
+  final String kind;
+
   const DirEntry({
     required this.name,
     required this.path,
     required this.isDir,
     required this.sizeBytes,
     required this.modifiedMs,
+    required this.kind,
   });
 
   @override
@@ -30,7 +35,8 @@ class DirEntry {
       path.hashCode ^
       isDir.hashCode ^
       sizeBytes.hashCode ^
-      modifiedMs.hashCode;
+      modifiedMs.hashCode ^
+      kind.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -41,7 +47,8 @@ class DirEntry {
           path == other.path &&
           isDir == other.isDir &&
           sizeBytes == other.sizeBytes &&
-          modifiedMs == other.modifiedMs;
+          modifiedMs == other.modifiedMs &&
+          kind == other.kind;
 }
 
 class DirListing {

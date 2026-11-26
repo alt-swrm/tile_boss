@@ -1216,14 +1216,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DirEntry dco_decode_dir_entry(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return DirEntry(
       name: dco_decode_String(arr[0]),
       path: dco_decode_String(arr[1]),
       isDir: dco_decode_bool(arr[2]),
       sizeBytes: dco_decode_u_64(arr[3]),
       modifiedMs: dco_decode_i_64(arr[4]),
+      kind: dco_decode_String(arr[5]),
     );
   }
 
@@ -1917,12 +1918,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_isDir = sse_decode_bool(deserializer);
     var var_sizeBytes = sse_decode_u_64(deserializer);
     var var_modifiedMs = sse_decode_i_64(deserializer);
+    var var_kind = sse_decode_String(deserializer);
     return DirEntry(
       name: var_name,
       path: var_path,
       isDir: var_isDir,
       sizeBytes: var_sizeBytes,
       modifiedMs: var_modifiedMs,
+      kind: var_kind,
     );
   }
 
@@ -2755,6 +2758,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.isDir, serializer);
     sse_encode_u_64(self.sizeBytes, serializer);
     sse_encode_i_64(self.modifiedMs, serializer);
+    sse_encode_String(self.kind, serializer);
   }
 
   @protected

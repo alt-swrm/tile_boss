@@ -178,6 +178,19 @@ void main() {
       () => createTempDir('tile_boss_broken'),
     ))!;
     File('${dir.path}/broken.jpg').writeAsStringSync('this is not a jpeg');
+    // A video saved with a photo name, as phone backup apps do.
+    File('${dir.path}/clip.jpg').writeAsBytesSync([
+      0,
+      0,
+      0,
+      0x18,
+      ...'ftypmp42'.codeUnits,
+      0,
+      0,
+      0,
+      0,
+      ...'isommp42moov'.codeUnits,
+    ]);
     container.read(pickerSettingsProvider.notifier).set(const PickerSettings());
     container
         .read(lastDirsProvider.notifier)
@@ -193,6 +206,17 @@ void main() {
     await tester.pump();
     expect(copied, contains('broken.jpg'));
     expect(copied, contains('Tile Boss (core v'));
+
+    // The video is hidden by default, can be shown, and is explained.
+    expect(find.byKey(const Key('other:clip.jpg')), findsNothing);
+    expect(find.text('1 non-photo file hidden · Show'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('toggle-others')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('other:clip.jpg')));
+    await tester.pump();
+    expect(find.byKey(const Key('not-a-photo')), findsOneWidget);
+    expect(find.textContaining('This file is a video'), findsOneWidget);
+    await maybeScreenshot(tester, root, 'browser_video');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
   });

@@ -1,8 +1,10 @@
 //! Decoding, orientation and high-quality downscaling.
 
 mod cache;
+mod sniff;
 
 pub use cache::load_cached;
+pub use sniff::{sniff, sniff_bytes, FileKind};
 
 use std::path::Path;
 
@@ -19,6 +21,17 @@ pub enum ImagingError {
     Resize(String),
     #[error("invalid preview size: {0}")]
     InvalidSize(u32),
+    #[error("not a photo: this file is {}, even though its name says otherwise", .0.describe())]
+    NotAPhoto(FileKind),
+}
+
+/// Fail early with a clear message when the content is a known non-photo
+/// (e.g. a video saved as `.jpg`) instead of a cryptic decoder error.
+pub fn ensure_photo(path: &Path) -> Result<()> {
+    match sniff(path)? {
+        k if k.is_known_unsupported() => Err(ImagingError::NotAPhoto(k)),
+        _ => Ok(()),
+    }
 }
 
 pub type Result<T> = std::result::Result<T, ImagingError>;
@@ -26,6 +39,7 @@ pub type Result<T> = std::result::Result<T, ImagingError>;
 /// Decode `path` and rotate/flip it according to its EXIF orientation so the
 /// returned pixels are upright.
 pub fn load(path: &Path) -> Result<DynamicImage> {
+    ensure_photo(path)?;
     let mut decoder = ImageReader::open(path)?
         .with_guessed_format()?
         .into_decoder()?;
@@ -214,6 +228,16 @@ mod tests {
             preview(&img, 0),
             Err(ImagingError::InvalidSize(0))
         ));
+    }
+
+    #[test]
+    fn load_explains_videos_named_jpg() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("IMG_1.jpg");
+        std::fs::write(&path, b"\0\0\0\x18ftypmp42\0\0\0\0isommp42moov").unwrap();
+        let err = load(&path).unwrap_err();
+        assert!(matches!(err, ImagingError::NotAPhoto(FileKind::Mp4Video)));
+        assert!(err.to_string().contains("an MP4 video"), "{err}");
     }
 
     #[test]

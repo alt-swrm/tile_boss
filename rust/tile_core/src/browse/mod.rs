@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 use image::{DynamicImage, ImageDecoder, ImageReader, RgbaImage};
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::imaging::{self, ImagingError, Result};
@@ -22,6 +23,9 @@ pub struct DirEntry {
     pub size_bytes: u64,
     /// Milliseconds since the Unix epoch (0 when unknown).
     pub modified_ms: i64,
+    /// Real content, sniffed from the first bytes: `folder`, `photo`,
+    /// `video`, `unsupported-photo` (HEIC/AVIF), `empty` or `unknown`.
+    pub kind: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -73,9 +77,21 @@ pub fn list_dir(path: &Path, show_hidden: bool) -> Result<DirListing> {
                 is_dir,
                 size_bytes: if is_dir { 0 } else { meta.len() },
                 modified_ms,
+                kind: if is_dir {
+                    "folder".into()
+                } else {
+                    String::new()
+                },
             })
         })
         .collect();
+    // Sniff file contents in parallel (one small read each; folders on a
+    // NAS benefit from overlapping the round trips).
+    entries.par_iter_mut().filter(|e| !e.is_dir).for_each(|e| {
+        e.kind = imaging::sniff(Path::new(&e.path))
+            .map_or("unknown", |k| k.code())
+            .to_string();
+    });
     entries.sort_by(|a, b| {
         b.is_dir
             .cmp(&a.is_dir)
@@ -128,6 +144,7 @@ pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 /// Size as displayed (EXIF orientation applied) plus file size.
 pub fn image_info(path: &Path) -> Result<PhotoInfo> {
     let size_bytes = fs::metadata(path)?.len();
+    imaging::ensure_photo(path)?;
     let mut decoder = ImageReader::open(path)?
         .with_guessed_format()?
         .into_decoder()?;
@@ -157,6 +174,7 @@ pub fn thumbnail(path: &Path, max_side: u32) -> Result<RgbaImage> {
     if max_side == 0 {
         return Err(ImagingError::InvalidSize(0));
     }
+    imaging::ensure_photo(path)?;
     let mut reader_decoder = ImageReader::open(path)?.with_guessed_format()?;
     let is_jpeg = reader_decoder.format() == Some(image::ImageFormat::Jpeg);
     let mut img = if is_jpeg {
@@ -342,12 +360,20 @@ mod tests {
         for f in ["b.JPG", "a.png", "notes.txt", ".secret.jpg", "c.webp"] {
             fs::write(p.join(f), b"x").unwrap();
         }
+        fs::write(p.join("a.png"), b"\x89PNG\r\n\x1a\n....").unwrap();
+        fs::write(p.join("b.JPG"), b"\0\0\0\x18ftypmp42\0\0\0\0isommp42").unwrap();
         let l = list_dir(p, false).unwrap();
         let names: Vec<_> = l.entries.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["trip 2", "trip 10", "a.png", "b.JPG", "c.webp"]);
         assert!(l.entries[0].is_dir && !l.entries[2].is_dir);
-        assert_eq!(l.entries[2].size_bytes, 1);
+        let kinds: Vec<_> = l.entries.iter().map(|e| e.kind.as_str()).collect();
+        assert_eq!(kinds, ["folder", "folder", "photo", "video", "unknown"]);
+        assert_eq!(l.entries[4].size_bytes, 1);
         assert!(l.entries[2].modified_ms > 0);
+        // A video named .jpg gets a clear error instead of a decoder one.
+        let err = thumbnail(&p.join("b.JPG"), 64).unwrap_err().to_string();
+        assert!(err.contains("an MP4 video"), "{err}");
+        assert!(image_info(&p.join("b.JPG")).is_err());
         assert_eq!(l.parent.as_deref(), p.parent().map(|x| x.to_str().unwrap()));
 
         let all = list_dir(p, true).unwrap();
