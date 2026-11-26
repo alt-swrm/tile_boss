@@ -37,6 +37,13 @@ Design and milestones: `PLAN.md`.
   compares workarounds (default / nothread / skia / nvidia); it refuses to run
   while another debug instance is running.
 
+## Release
+
+`tool/build_release.sh` builds the Linux `.tar.gz` and AppImage on Ubuntu
+22.04 in Docker (volume `tile-boss-linux-work`, host `app/build` untouched)
+into `app/build/dist/`; `--clean` drops the cached volume. Desktop file and
+icon: `app/linux/packaging/`. Modelled on `~/projects/rustycoin/tool/`.
+
 ## Codegen
 
 After changing `rust/tile_core/src/api/**` or types they expose, run
