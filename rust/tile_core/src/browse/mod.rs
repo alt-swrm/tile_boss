@@ -13,7 +13,10 @@ use serde::{Deserialize, Serialize};
 use crate::imaging::{self, ImagingError, Result};
 
 /// File extensions the app can open (lower case).
-pub const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "tif", "tiff"];
+/// AVIF is listed so the browser can explain it is not supported yet.
+pub const IMAGE_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "png", "webp", "tif", "tiff", "heic", "heif", "hif", "avif",
+];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DirEntry {
@@ -24,7 +27,7 @@ pub struct DirEntry {
     /// Milliseconds since the Unix epoch (0 when unknown).
     pub modified_ms: i64,
     /// Real content, sniffed from the first bytes: `folder`, `photo`,
-    /// `video`, `unsupported-photo` (HEIC/AVIF), `empty` or `unknown`.
+    /// `video`, `unsupported-photo` (AVIF), `empty` or `unknown`.
     pub kind: String,
 }
 
@@ -144,7 +147,14 @@ pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 /// Size as displayed (EXIF orientation applied) plus file size.
 pub fn image_info(path: &Path) -> Result<PhotoInfo> {
     let size_bytes = fs::metadata(path)?.len();
-    imaging::ensure_photo(path)?;
+    if imaging::ensure_photo(path)? == imaging::FileKind::Heif {
+        let (width, height) = imaging::heif::dimensions(path)?;
+        return Ok(PhotoInfo {
+            width,
+            height,
+            size_bytes,
+        });
+    }
     let mut decoder = ImageReader::open(path)?
         .with_guessed_format()?
         .into_decoder()?;
@@ -174,7 +184,10 @@ pub fn thumbnail(path: &Path, max_side: u32) -> Result<RgbaImage> {
     if max_side == 0 {
         return Err(ImagingError::InvalidSize(0));
     }
-    imaging::ensure_photo(path)?;
+    if imaging::ensure_photo(path)? == imaging::FileKind::Heif {
+        let img = imaging::heif::thumbnail(path, max_side)?;
+        return imaging::preview(&img, max_side);
+    }
     let mut reader_decoder = ImageReader::open(path)?.with_guessed_format()?;
     let is_jpeg = reader_decoder.format() == Some(image::ImageFormat::Jpeg);
     let mut img = if is_jpeg {
@@ -421,6 +434,40 @@ mod tests {
             thumbnail(&path, 0),
             Err(ImagingError::InvalidSize(0))
         ));
+    }
+
+    /// Left half red, right half blue, as HEIC.
+    fn write_heic(path: &Path, w: u32, h: u32) {
+        let rgb: Vec<u8> = (0..w * h)
+            .flat_map(|i| {
+                if i % w < w / 2 {
+                    [255, 0, 0]
+                } else {
+                    [0, 0, 255]
+                }
+            })
+            .collect();
+        let options = heifer::EncodeOptions {
+            quality: 90,
+            ..Default::default()
+        };
+        fs::write(path, heifer::encode_rgb8(w, h, &rgb, &options).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn heic_info_and_thumbnail() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("IMG_0001.HEIC");
+        write_heic(&path, 320, 160);
+        let info = image_info(&path).unwrap();
+        assert_eq!((info.width, info.height), (320, 160));
+        let t = thumbnail(&path, 64).unwrap();
+        assert_eq!(t.dimensions(), (64, 32));
+        assert!(t.get_pixel(8, 16)[0] > 200, "{:?}", t.get_pixel(8, 16));
+        assert!(t.get_pixel(56, 16)[2] > 200, "{:?}", t.get_pixel(56, 16));
+        let entries = list_dir(dir.path(), false).unwrap().entries;
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].kind, "photo");
     }
 
     #[test]

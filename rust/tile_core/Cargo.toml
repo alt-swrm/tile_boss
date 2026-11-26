@@ -10,6 +10,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 anyhow = "1.0.105"
 fast_image_resize = { version = "5", features = ["image"] }
 flutter_rust_bridge = "=2.13.0"
+heifer = { version = "0.7.3", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "rayon"] }
 jpeg-decoder = { version = "0.3", default-features = false }
 png = "0.18.1"
@@ -22,6 +23,8 @@ thiserror = "2"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [dev-dependencies]
+# The encoder writes HEIC fixtures for the tests.
+heifer = { version = "0.7.3", features = ["encoder"] }
 tempfile = "3.27.0"
 
 # Image decoding is painfully slow unoptimized; keep deps fast even in debug builds.

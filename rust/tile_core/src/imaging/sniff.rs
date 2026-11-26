@@ -11,7 +11,7 @@ pub enum FileKind {
     Png,
     Webp,
     Tiff,
-    /// HEIC/HEIF photo (not supported yet).
+    /// HEIC/HEIF photo.
     Heif,
     /// AVIF photo (not supported yet).
     Avif,
@@ -26,7 +26,10 @@ pub enum FileKind {
 impl FileKind {
     /// Formats Tile Boss can decode.
     pub fn is_supported_photo(self) -> bool {
-        matches!(self, Self::Jpeg | Self::Png | Self::Webp | Self::Tiff)
+        matches!(
+            self,
+            Self::Jpeg | Self::Png | Self::Webp | Self::Tiff | Self::Heif
+        )
     }
 
     /// Recognised as something we cannot open (decoding would only fail).
@@ -37,8 +40,8 @@ impl FileKind {
     /// Short machine-readable name used across the API.
     pub fn code(self) -> &'static str {
         match self {
-            Self::Jpeg | Self::Png | Self::Webp | Self::Tiff => "photo",
-            Self::Heif | Self::Avif => "unsupported-photo",
+            Self::Jpeg | Self::Png | Self::Webp | Self::Tiff | Self::Heif => "photo",
+            Self::Avif => "unsupported-photo",
             Self::Mp4Video | Self::QuickTimeVideo => "video",
             Self::Empty => "empty",
             Self::Unknown => "unknown",
@@ -52,7 +55,7 @@ impl FileKind {
             Self::Png => "a PNG image",
             Self::Webp => "a WebP image",
             Self::Tiff => "a TIFF image",
-            Self::Heif => "a HEIC/HEIF photo (not supported yet)",
+            Self::Heif => "a HEIC/HEIF photo",
             Self::Avif => "an AVIF photo (not supported yet)",
             Self::Mp4Video => "an MP4 video",
             Self::QuickTimeVideo => "a QuickTime video",
@@ -81,10 +84,13 @@ pub fn sniff_bytes(h: &[u8]) -> FileKind {
     }
     if h.len() >= 12 && &h[4..8] == b"ftyp" {
         return match &h[8..12] {
-            b"heic" | b"heix" | b"hevc" | b"hevx" | b"heim" | b"heis" | b"mif1" | b"msf1" => {
-                FileKind::Heif
-            }
+            b"heic" | b"heix" | b"hevc" | b"hevx" | b"heim" | b"heis" => FileKind::Heif,
             b"avif" | b"avis" => FileKind::Avif,
+            // Generic HEIF brands: the compatible brands tell the codec.
+            b"mif1" | b"mif2" | b"msf1" if has_compatible_brand(h, &[b"avif", b"avis"]) => {
+                FileKind::Avif
+            }
+            b"mif1" | b"mif2" | b"msf1" => FileKind::Heif,
             b"qt  " => FileKind::QuickTimeVideo,
             _ => FileKind::Mp4Video, // isom, mp41, mp42, iso*, M4V , 3gp*…
         };
@@ -92,9 +98,19 @@ pub fn sniff_bytes(h: &[u8]) -> FileKind {
     FileKind::Unknown
 }
 
+/// Whether the `ftyp` box at the start of `h` lists one of `brands` among
+/// its compatible brands (as far as `h` reaches).
+fn has_compatible_brand(h: &[u8], brands: &[&[u8; 4]]) -> bool {
+    let size = u32::from_be_bytes([h[0], h[1], h[2], h[3]]) as usize;
+    let end = size.min(h.len());
+    // size, "ftyp", major brand, minor version, then compatible brands.
+    h.get(16..end)
+        .is_some_and(|rest| rest.as_chunks::<4>().0.iter().any(|b| brands.contains(&b)))
+}
+
 /// Read the first bytes of `path` and classify them.
 pub fn sniff(path: &Path) -> std::io::Result<FileKind> {
-    let mut buf = [0u8; 32];
+    let mut buf = [0u8; 64];
     let mut f = File::open(path)?;
     let mut n = 0;
     while n < buf.len() {
@@ -124,6 +140,15 @@ mod tests {
         );
         assert_eq!(sniff_bytes(b"\0\0\0\x18ftypheic\0\0\0\0"), FileKind::Heif);
         assert_eq!(sniff_bytes(b"\0\0\0\x1cftypavif\0\0\0\0"), FileKind::Avif);
+        // Generic brand: the compatible brands decide.
+        assert_eq!(
+            sniff_bytes(b"\0\0\0\x1cftypmif1\0\0\0\0mif1miafheic"),
+            FileKind::Heif
+        );
+        assert_eq!(
+            sniff_bytes(b"\0\0\0\x1cftypmif1\0\0\0\0mif1miafavif"),
+            FileKind::Avif
+        );
         assert_eq!(
             sniff_bytes(b"\0\0\0\x14ftypqt  \0\0\0\0"),
             FileKind::QuickTimeVideo
@@ -138,6 +163,8 @@ mod tests {
         assert!(FileKind::Jpeg.is_supported_photo());
         assert!(FileKind::Mp4Video.is_known_unsupported());
         assert!(!FileKind::Unknown.is_known_unsupported());
-        assert_eq!(FileKind::Heif.code(), "unsupported-photo");
+        assert!(FileKind::Heif.is_supported_photo());
+        assert_eq!(FileKind::Heif.code(), "photo");
+        assert_eq!(FileKind::Avif.code(), "unsupported-photo");
     }
 }

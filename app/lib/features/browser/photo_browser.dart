@@ -716,8 +716,8 @@ class _ThumbTileState extends ConsumerState<_ThumbTile> {
   ),
   'unsupported-photo' => (
     Icons.hide_image_outlined,
-    'HEIC/AVIF',
-    'This is a HEIC/HEIF or AVIF photo, which Tile Boss cannot open yet. Convert it to JPEG to use it.',
+    'AVIF',
+    'This is an AVIF photo, which Tile Boss cannot open yet. Convert it to JPEG to use it.',
   ),
   _ => (
     Icons.do_not_disturb_on_outlined,

@@ -220,4 +220,38 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
   });
+  testWidgets('HEIC photo: thumbnail, size and open', (tester) async {
+    const root = Key('root');
+    final container = await pumpApp(tester, root);
+    final dir = (await tester.runAsync(
+      () => createTempDir('tile_boss_heic'),
+    ))!;
+    // 192×128, left half red, right half blue (written by heifer's encoder).
+    File(
+      'integration_test/fixtures/two_tone.heic',
+    ).copySync('${dir.path}/IMG_0001.HEIC');
+    container.read(pickerSettingsProvider.notifier).set(const PickerSettings());
+    container
+        .read(lastDirsProvider.notifier)
+        .remember(DialogKind.photos, dir.path, isDirectory: true);
+
+    await tester.tap(find.byKey(const Key('open-photo')));
+    await pumpUntil(tester, find.byKey(const Key('thumb:IMG_0001.HEIC')));
+    await tester.tap(find.byKey(const Key('thumb:IMG_0001.HEIC')));
+    await pumpUntil(tester, find.byKey(const Key('browser-dims')));
+    expect(find.textContaining('192 × 128'), findsOneWidget);
+    await pumpUntil(tester, find.byKey(const Key('browser-big-preview')));
+    await maybeScreenshot(tester, root, 'browser_heic');
+
+    await tester.tap(find.byKey(const Key('browser-open')));
+    await pumpUntilTrue(
+      tester,
+      () => container.read(photoLibraryProvider).photos.length == 1,
+    );
+    await tester.pumpAndSettle();
+    final photo = container.read(photoLibraryProvider).photos.values.single;
+    expect(photo.name, 'IMG_0001.HEIC');
+    expect((photo.preview.width, photo.preview.height), (192, 128));
+    expect(container.read(photoLibraryProvider).error, isNull);
+  });
 }

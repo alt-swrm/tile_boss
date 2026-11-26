@@ -109,6 +109,34 @@ Flutter never touches full-res pixels; interactive pan/zoom is GPU-rendered
 from the preview proxy using the same mapping math (mirrored in Dart from
 `TileMapping`, or fetched on gesture end).
 
+### HEIC / AVIF
+
+Decoding sits behind `imaging::heif` (`load`, `dimensions`, `thumbnail`).
+`load`, `browse::thumbnail` and `browse::image_info` branch on the sniffed
+`FileKind`, never on the extension.
+
+- **HEIC: `heifer`** (pure safe Rust, HEVC decoder included). There's no
+  native library, so the same build works on Linux, Windows, macOS and
+  Android. Use `decode_srgb_rgba8` (iPhone photos are Display P3), falling
+  back to the raw values when the colour space can't be converted (PQ/HLG).
+  irot/imir/clap are applied by heifer; EXIF orientation is ignored for
+  HEIF, as the spec says and as libheif does. Thumbnails use the embedded
+  `thmb` item when it's big enough and has the same orientation as the
+  primary image.
+  The crate is young (first published 2026-10). If it fails on real photos,
+  `libheif-rs` (+ libde265) is the drop-in fallback behind the same module.
+- **AVIF: later.** Still shown as "not supported yet". Candidates: `image`'s
+  `avif-native` (dav1d, a C library) or `avif-parse` + `rav1d` (Rust).
+- **Windows / macOS:** nothing to bundle for HEIC. The file picker
+  lists `.heic/.heif/.hif`. If AVIF uses dav1d, it needs bundling there
+  (vcpkg on Windows, a dylib in the .app on macOS); macOS could use ImageIO
+  for AVIF instead (13+). Windows' own WIC decoder isn't an option for
+  either format: it needs paid/optional Store codecs.
+- **Android:** heifer as is. The platform `ImageDecoder` (HEIF API 28+,
+  AVIF API 31+) is an option for AVIF on Android.
+- **Patents:** shipping an HEVC decoder (heifer or libde265) is a
+  licensing question for store releases. Check before publishing.
+
 ## 4. Export (lab-oriented)
 
 ```
@@ -177,4 +205,4 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
    decode, preview pane with print DPI, places, multi-select) and a Settings
    page (gear in the rail) to choose it vs the system dialog.
 7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
-8. **Extras** — Split mode UI, freeform slots, HEIC, Windows/macOS.
+8. **Extras** — Split mode UI, freeform slots, ✅ HEIC (heifer; AVIF later), Windows/macOS.

@@ -11,8 +11,15 @@ import '../../core/widgets/info_chip.dart';
 
 const imageTypes = XTypeGroup(
   label: 'Images',
-  extensions: ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff'],
-  mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/tiff'],
+  extensions: ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff', 'heic', 'heif', 'hif'],
+  mimeTypes: [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/tiff',
+    'image/heic',
+    'image/heif',
+  ],
 );
 
 /// Library beside the preview from this content width on.

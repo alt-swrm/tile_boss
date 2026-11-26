@@ -1,6 +1,7 @@
 //! Decoding, orientation and high-quality downscaling.
 
 mod cache;
+pub mod heif;
 mod sniff;
 
 pub use cache::load_cached;
@@ -17,6 +18,8 @@ pub enum ImagingError {
     Io(#[from] std::io::Error),
     #[error("cannot decode image: {0}")]
     Decode(#[from] image::ImageError),
+    #[error("cannot decode HEIC photo: {0}")]
+    Heif(#[from] heifer::Error),
     #[error("resize failed: {0}")]
     Resize(String),
     #[error("invalid preview size: {0}")]
@@ -27,10 +30,11 @@ pub enum ImagingError {
 
 /// Fail early with a clear message when the content is a known non-photo
 /// (e.g. a video saved as `.jpg`) instead of a cryptic decoder error.
-pub fn ensure_photo(path: &Path) -> Result<()> {
+/// Returns what the file really is, for picking the decoder.
+pub fn ensure_photo(path: &Path) -> Result<FileKind> {
     match sniff(path)? {
         k if k.is_known_unsupported() => Err(ImagingError::NotAPhoto(k)),
-        _ => Ok(()),
+        k => Ok(k),
     }
 }
 
@@ -39,7 +43,9 @@ pub type Result<T> = std::result::Result<T, ImagingError>;
 /// Decode `path` and rotate/flip it according to its EXIF orientation so the
 /// returned pixels are upright.
 pub fn load(path: &Path) -> Result<DynamicImage> {
-    ensure_photo(path)?;
+    if ensure_photo(path)? == FileKind::Heif {
+        return heif::load(path);
+    }
     let mut decoder = ImageReader::open(path)?
         .with_guessed_format()?
         .into_decoder()?;
@@ -238,6 +244,20 @@ mod tests {
         let err = load(&path).unwrap_err();
         assert!(matches!(err, ImagingError::NotAPhoto(FileKind::Mp4Video)));
         assert!(err.to_string().contains("an MP4 video"), "{err}");
+    }
+
+    #[test]
+    fn load_decodes_heic_by_content_not_name() {
+        let dir = tempfile::tempdir().unwrap();
+        // Backup apps rename HEICs to .jpg; the content decides.
+        let path = dir.path().join("IMG_2.jpg");
+        let rgb = vec![40u8; 64 * 48 * 3];
+        let options = heifer::EncodeOptions::default();
+        std::fs::write(&path, heifer::encode_rgb8(64, 48, &rgb, &options).unwrap()).unwrap();
+        let img = load(&path).unwrap();
+        assert_eq!((img.width(), img.height()), (64, 48));
+        let px = img.to_rgb8().get_pixel(10, 10).0;
+        assert!(px.iter().all(|&v| v.abs_diff(40) <= 3), "{px:?}");
     }
 
     #[test]

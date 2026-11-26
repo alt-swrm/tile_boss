@@ -676,6 +676,46 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
 
 [[package]]
+name = "heifer"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39676a49d27cf38f4fa8686db427e83e110806b50ef3ccfea7903320445442a6"
+dependencies = [
+ "heifer-hevc-dec",
+ "heifer-hevc-enc",
+ "heifer-isobmff",
+ "thiserror",
+]
+
+[[package]]
+name = "heifer-hevc-dec"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd5ce282048345ad4bd3b3a803e82116e1199dfbd7e8ebd10e3ee5c624e038f9"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "heifer-hevc-enc"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7c03c90d3e4022fce21a9abd779725271428cc9acaf723b7bdf3a42002163610"
+dependencies = [
+ "heifer-hevc-dec",
+ "thiserror",
+]
+
+[[package]]
+name = "heifer-isobmff"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "734709f75671c5c91806a4c1334eed5e6e6d21ec1fab51d068cf7563d7ab08b0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "hermit-abi"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1502,6 +1542,7 @@ dependencies = [
  "anyhow",
  "fast_image_resize",
  "flutter_rust_bridge",
+ "heifer",
  "image",
  "jpeg-decoder",
  "png",

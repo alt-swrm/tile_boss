@@ -17,7 +17,7 @@ class DirEntry {
   final PlatformInt64 modifiedMs;
 
   /// Real content, sniffed from the first bytes: `folder`, `photo`,
-  /// `video`, `unsupported-photo` (HEIC/AVIF), `empty` or `unknown`.
+  /// `video`, `unsupported-photo` (AVIF), `empty` or `unknown`.
   final String kind;
 
   const DirEntry({
