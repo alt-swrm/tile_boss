@@ -14,6 +14,36 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+#ifndef NDEBUG
+// Debug builds only: lets integration_test/stress/gpu_stress.dart resize the
+// real window to reproduce the GL freeze (resize sync between GTK and the
+// raster thread). Methods: resize [w, h], maximize, unmaximize.
+static void debug_window_cb(FlMethodChannel* channel, FlMethodCall* call,
+                            gpointer user_data) {
+  GtkWindow* window = GTK_WINDOW(user_data);
+  const gchar* method = fl_method_call_get_name(call);
+  FlValue* args = fl_method_call_get_args(call);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (g_strcmp0(method, "resize") == 0 && args != nullptr &&
+      fl_value_get_type(args) == FL_VALUE_TYPE_LIST &&
+      fl_value_get_length(args) == 2) {
+    gtk_window_unmaximize(window);
+    gtk_window_resize(window, fl_value_get_int(fl_value_get_list_value(args, 0)),
+                      fl_value_get_int(fl_value_get_list_value(args, 1)));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (g_strcmp0(method, "maximize") == 0) {
+    gtk_window_maximize(window);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (g_strcmp0(method, "unmaximize") == 0) {
+    gtk_window_unmaximize(window);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
+#endif
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -74,6 +104,18 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+#ifndef NDEBUG
+  {
+    g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+    FlMethodChannel* channel = fl_method_channel_new(
+        fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+        "tile_boss/debug_window", FL_METHOD_CODEC(codec));
+    // Lives as long as the app.
+    fl_method_channel_set_method_call_handler(channel, debug_window_cb, window,
+                                              nullptr);
+  }
+#endif
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

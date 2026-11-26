@@ -143,6 +143,10 @@ run_one() {
     sleep 1
     # `flutter run` stays resident after the scenario: finish on its marker.
     if grep -q "STRESS done" "$log"; then verdict="ok"; break; fi
+    if grep -qE "Test failed|Some tests failed|\[E\]$" "$log"; then
+      verdict="test-error"; detail="scenario failed, see log"
+      break
+    fi
     if ! kill -0 "$FLUTTER_PID" 2>/dev/null; then
       verdict="exited"; detail="see log"
       break

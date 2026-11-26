@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -23,6 +24,9 @@ import '../support.dart';
 
 const _seconds = int.fromEnvironment('TB_STRESS_SECONDS', defaultValue: 300);
 const _dir = String.fromEnvironment('TB_STRESS_DIR');
+
+/// Real window control (debug builds of the Linux runner only).
+const _window = MethodChannel('tile_boss/debug_window');
 
 /// Generated photos are kept between runs (generating takes a while).
 final _generated = Directory(
@@ -75,7 +79,9 @@ void main() {
     await live(500);
     // Shader image filters exist only on Impeller: tells the script which
     // renderer actually ran.
-    debugPrint('STRESS renderer=${ui.ImageFilter.isShaderFilterSupported ? 'impeller' : 'skia'}');
+    debugPrint(
+      'STRESS renderer=${ui.ImageFilter.isShaderFilterSupported ? 'impeller' : 'skia'}',
+    );
 
     final start = DateTime.now();
     final sizes = ThumbSize.values;
@@ -94,7 +100,27 @@ void main() {
       await tester.tap(find.text('Photos'));
       await live(150);
       await tester.tap(find.byKey(const Key('open-photo')));
-      await live(1500); // thumbnails decode + upload while frames run
+      // Resize / maximize the real window while thumbnails decode and
+      // upload: the embedder then syncs frame sizes between GTK (main
+      // thread) and the raster thread, where the freeze happened.
+      const windowSizes = [
+        [1280, 720],
+        [1600, 1000],
+        [1000, 700],
+        [1920, 1080],
+      ];
+      for (var k = 0; k < 6; k++) {
+        await tester.runAsync(
+          () => k.isEven
+              ? _window.invokeMethod('maximize')
+              : _window.invokeMethod(
+                  'resize',
+                  windowSizes[(round + k) % windowSizes.length],
+                ),
+        );
+        await live(180);
+      }
+      await live(300);
 
       // Focus several photos: each loads a 1024 px preview texture.
       final thumbs = find.byWidgetPredicate(
@@ -102,10 +128,15 @@ void main() {
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('/'),
       );
-      final n = thumbs.evaluate().length;
-      for (var i = 0; i < n && i < 6; i++) {
+      var n = thumbs.evaluate().length;
+      for (var i = 0; i < 6; i++) {
+        // Resizing reflows the grid: count again before every tap.
+        n = thumbs.evaluate().length;
+        if (n == 0) break;
         await tester.tap(thumbs.at((i * 3) % n), warnIfMissed: false);
-        await live(120);
+        await live(
+          450,
+        ); // longer than the double-click window (opens the photo)
       }
       // Scroll through the grid (more tiles → more uploads).
       final grid = find.byType(GridView);
@@ -119,7 +150,9 @@ void main() {
           await live(250);
         }
       }
-      await tester.tap(find.text('Cancel'));
+      if (find.text('Cancel').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Cancel'));
+      }
       await live(300);
 
       for (final tab in ['Album', 'Spreads', 'Photos']) {
