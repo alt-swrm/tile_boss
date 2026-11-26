@@ -74,6 +74,25 @@ class PhotoLibrary extends Notifier<PhotoLibraryState> {
       if (select) state = _copy(selected: path);
       return existing;
     }
+    // Already decoding: share that load instead of starting another.
+    final inFlight = _inFlight[path];
+    if (inFlight != null) {
+      final photo = await inFlight;
+      if (photo != null && select) state = _copy(selected: path);
+      return photo;
+    }
+    final load = _load(path, select);
+    _inFlight[path] = load;
+    try {
+      return await load;
+    } finally {
+      _inFlight.remove(path);
+    }
+  }
+
+  final _inFlight = <String, Future<Photo?>>{};
+
+  Future<Photo?> _load(String path, bool select) async {
     state = _copy(loading: state.loading + 1, error: null);
     try {
       final source = await openImage(path: path);
@@ -85,18 +104,44 @@ class PhotoLibrary extends Notifier<PhotoLibraryState> {
         previewMs: preview.elapsedMs,
       );
       _owned[path] = photo;
+      failed.remove(path);
       state = _copy(
         loading: state.loading - 1,
         selected: select ? path : state.selected,
       );
       return photo;
     } catch (e) {
+      failed.add(path);
       state = _copy(loading: state.loading - 1, error: e);
       return null;
     }
   }
 
   void select(String path) => state = _copy(selected: path);
+
+  /// Paths whose last open failed (so automatic re-opening does not loop).
+  final failed = <String>{};
+
+  /// Close [path] and free its memory. The selection moves to the
+  /// neighbouring photo.
+  void remove(String path) {
+    final photo = _owned[path];
+    if (photo == null) return;
+    final order = _owned.keys.toList();
+    final i = order.indexOf(path);
+    _owned.remove(path);
+    photo.dispose();
+    final rest = _owned.keys.toList();
+    final selected = state.selected != path
+        ? state.selected
+        : (rest.isEmpty ? null : rest[i.clamp(0, rest.length - 1)]);
+    state = PhotoLibraryState(
+      photos: Map.unmodifiable(_owned),
+      loading: state.loading,
+      error: state.error,
+      selected: selected,
+    );
+  }
 
   PhotoLibraryState _copy({
     int? loading,

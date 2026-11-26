@@ -36,6 +36,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   int _tab = 0;
 
   void _deleteSelection() {
+    if (_tab == 0) {
+      final selected = ref.read(photoLibraryProvider).selected;
+      if (selected != null) removePhoto(context, ref, selected);
+      return;
+    }
     if (_tab != 2) return;
     final e = ref.read(editorProvider);
     if (e.selected.isNotEmpty) {
@@ -44,6 +49,25 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _select(int i) => setState(() => _tab = i);
+
+  @override
+  void initState() {
+    super.initState();
+    // Photos used by the project but not open (e.g. after undoing a
+    // removal) are opened again in the background.
+    ref.listenManual(projectProvider, (_, next) {
+      final lib = ref.read(photoLibraryProvider.notifier);
+      final open = ref.read(photoLibraryProvider).photos;
+      for (final s in next.project.spreads) {
+        for (final g in s.groups) {
+          if (!open.containsKey(g.imagePath) &&
+              !lib.failed.contains(g.imagePath)) {
+            lib.open(g.imagePath, select: false);
+          }
+        }
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

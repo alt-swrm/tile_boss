@@ -178,6 +178,28 @@ class ProjectNotifier extends Notifier<ProjectState> {
     return groups.length - 1;
   }
 
+  /// 1-based numbers of the spreads that use photo [path].
+  List<int> spreadsUsing(String path) => [
+    for (final (i, s) in project.spreads.indexed)
+      if (s.groups.any((g) => g.imagePath == path)) i + 1,
+  ];
+
+  /// Take photo [path] off every spread (one undo step).
+  void removePhotoEverywhere(String path) {
+    if (spreadsUsing(path).isEmpty) return;
+    apply(
+      _withSpreads([
+        for (final s in project.spreads)
+          SpreadPlan(
+            groups: [
+              for (final g in s.groups)
+                if (g.imagePath != path) g,
+            ],
+          ),
+      ]),
+    );
+  }
+
   void clearSlots(int spread, Set<String> slotIds) => _setGroups(
     spread,
     _withoutSlots(project.spreads[spread].groups, slotIds),
