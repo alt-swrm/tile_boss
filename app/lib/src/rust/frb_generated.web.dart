@@ -8,11 +8,15 @@
 
 import 'api/app.dart';
 import 'api/image.dart';
+import 'api/layout.dart';
 
 import 'dart:async';
 import 'dart:convert';
 
 import 'frb_generated.dart';
+import 'geometry.dart';
+import 'layout/model.dart';
+import 'layout/resolve.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
@@ -53,10 +57,97 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AlbumTemplate dco_decode_album_template(dynamic raw);
+
+  @protected
+  AlbumTemplate dco_decode_box_autoadd_album_template(dynamic raw);
+
+  @protected
+  Insets dco_decode_box_autoadd_insets(dynamic raw);
+
+  @protected
+  PageLayout dco_decode_box_autoadd_page_layout(dynamic raw);
+
+  @protected
+  RectMm dco_decode_box_autoadd_rect_mm(dynamic raw);
+
+  @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  Insets dco_decode_insets(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AlbumTemplate> dco_decode_list_album_template(dynamic raw);
+
+  @protected
+  List<PocketColumn> dco_decode_list_pocket_column(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<PrintSize> dco_decode_list_print_size(dynamic raw);
+
+  @protected
+  List<ResolvedSlot> dco_decode_list_resolved_slot(dynamic raw);
+
+  @protected
+  List<SlotNudge> dco_decode_list_slot_nudge(dynamic raw);
+
+  @protected
+  List<SlotSpec> dco_decode_list_slot_spec(dynamic raw);
+
+  @protected
+  Insets? dco_decode_opt_box_autoadd_insets(dynamic raw);
+
+  @protected
+  PageLayout? dco_decode_opt_box_autoadd_page_layout(dynamic raw);
+
+  @protected
+  RectMm? dco_decode_opt_box_autoadd_rect_mm(dynamic raw);
+
+  @protected
+  PageLayout dco_decode_page_layout(dynamic raw);
+
+  @protected
+  PageSide dco_decode_page_side(dynamic raw);
+
+  @protected
+  PocketColumn dco_decode_pocket_column(dynamic raw);
+
+  @protected
   PreviewImage dco_decode_preview_image(dynamic raw);
+
+  @protected
+  PrintOrientation dco_decode_print_orientation(dynamic raw);
+
+  @protected
+  PrintSize dco_decode_print_size(dynamic raw);
+
+  @protected
+  RectMm dco_decode_rect_mm(dynamic raw);
+
+  @protected
+  ResolvedSlot dco_decode_resolved_slot(dynamic raw);
+
+  @protected
+  ResolvedSpread dco_decode_resolved_spread(dynamic raw);
+
+  @protected
+  RightPageMode dco_decode_right_page_mode(dynamic raw);
+
+  @protected
+  SlotNudge dco_decode_slot_nudge(dynamic raw);
+
+  @protected
+  SlotSpec dco_decode_slot_spec(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -69,6 +160,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  VAlign dco_decode_v_align(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -95,10 +189,107 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AlbumTemplate sse_decode_album_template(SseDeserializer deserializer);
+
+  @protected
+  AlbumTemplate sse_decode_box_autoadd_album_template(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Insets sse_decode_box_autoadd_insets(SseDeserializer deserializer);
+
+  @protected
+  PageLayout sse_decode_box_autoadd_page_layout(SseDeserializer deserializer);
+
+  @protected
+  RectMm sse_decode_box_autoadd_rect_mm(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  Insets sse_decode_insets(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AlbumTemplate> sse_decode_list_album_template(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PocketColumn> sse_decode_list_pocket_column(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<PrintSize> sse_decode_list_print_size(SseDeserializer deserializer);
+
+  @protected
+  List<ResolvedSlot> sse_decode_list_resolved_slot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SlotNudge> sse_decode_list_slot_nudge(SseDeserializer deserializer);
+
+  @protected
+  List<SlotSpec> sse_decode_list_slot_spec(SseDeserializer deserializer);
+
+  @protected
+  Insets? sse_decode_opt_box_autoadd_insets(SseDeserializer deserializer);
+
+  @protected
+  PageLayout? sse_decode_opt_box_autoadd_page_layout(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RectMm? sse_decode_opt_box_autoadd_rect_mm(SseDeserializer deserializer);
+
+  @protected
+  PageLayout sse_decode_page_layout(SseDeserializer deserializer);
+
+  @protected
+  PageSide sse_decode_page_side(SseDeserializer deserializer);
+
+  @protected
+  PocketColumn sse_decode_pocket_column(SseDeserializer deserializer);
+
+  @protected
   PreviewImage sse_decode_preview_image(SseDeserializer deserializer);
+
+  @protected
+  PrintOrientation sse_decode_print_orientation(SseDeserializer deserializer);
+
+  @protected
+  PrintSize sse_decode_print_size(SseDeserializer deserializer);
+
+  @protected
+  RectMm sse_decode_rect_mm(SseDeserializer deserializer);
+
+  @protected
+  ResolvedSlot sse_decode_resolved_slot(SseDeserializer deserializer);
+
+  @protected
+  ResolvedSpread sse_decode_resolved_spread(SseDeserializer deserializer);
+
+  @protected
+  RightPageMode sse_decode_right_page_mode(SseDeserializer deserializer);
+
+  @protected
+  SlotNudge sse_decode_slot_nudge(SseDeserializer deserializer);
+
+  @protected
+  SlotSpec sse_decode_slot_spec(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -113,7 +304,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  VAlign sse_decode_v_align(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -149,13 +340,136 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_album_template(AlbumTemplate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_album_template(
+    AlbumTemplate self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_insets(Insets self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_page_layout(
+    PageLayout self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_rect_mm(RectMm self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_insets(Insets self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_album_template(
+    List<AlbumTemplate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_pocket_column(
+    List<PocketColumn> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_list_print_size(
+    List<PrintSize> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_resolved_slot(
+    List<ResolvedSlot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_slot_nudge(
+    List<SlotNudge> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_slot_spec(List<SlotSpec> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_insets(
+    Insets? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_page_layout(
+    PageLayout? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_rect_mm(
+    RectMm? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_page_layout(PageLayout self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_page_side(PageSide self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pocket_column(PocketColumn self, SseSerializer serializer);
+
+  @protected
   void sse_encode_preview_image(PreviewImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_print_orientation(
+    PrintOrientation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_print_size(PrintSize self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rect_mm(RectMm self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_resolved_slot(ResolvedSlot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_resolved_spread(
+    ResolvedSpread self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_right_page_mode(RightPageMode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_slot_nudge(SlotNudge self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_slot_spec(SlotSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -170,7 +484,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_usize(BigInt self, SseSerializer serializer);
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
+  void sse_encode_v_align(VAlign self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);

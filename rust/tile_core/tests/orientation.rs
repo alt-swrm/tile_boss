@@ -13,6 +13,9 @@ fn applies_exif_orientation() {
 
     let top_right = img.get_pixel(200 - 10, 10);
     let top_left = img.get_pixel(10, 10);
-    assert!(top_right[0] > 200 && top_right[2] < 80, "marker not at top-right: {top_right:?}");
+    assert!(
+        top_right[0] > 200 && top_right[2] < 80,
+        "marker not at top-right: {top_right:?}"
+    );
     assert!(top_left[0] < 100, "top-left should be blue: {top_left:?}");
 }

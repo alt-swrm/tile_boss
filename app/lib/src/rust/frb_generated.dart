@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/image.dart';
+import 'api/layout.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -12,6 +13,9 @@ import 'dart:convert';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'geometry.dart';
+import 'layout/model.dart';
+import 'layout/resolve.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -70,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1866055741;
+  int get rustContentHash => -1943450498;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -95,11 +99,23 @@ abstract class RustLibApi extends BaseApi {
 
   int crateApiImageSourceImageWidth({required SourceImage that});
 
+  List<AlbumTemplate> crateApiLayoutAlbumPresets();
+
   String crateApiAppCoreVersion();
 
   Future<void> crateApiAppInitApp();
 
   Future<SourceImage> crateApiImageOpenImage({required String path});
+
+  ResolvedSpread crateApiLayoutResolveTemplate({
+    required AlbumTemplate template,
+  });
+
+  List<PrintSize> crateApiLayoutStandardPrintSizes();
+
+  AlbumTemplate crateApiLayoutTemplateFromJson({required String json});
+
+  String crateApiLayoutTemplateToJson({required AlbumTemplate template});
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_SourceImage;
@@ -264,12 +280,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "SourceImage_width", argNames: ["that"]);
 
   @override
-  String crateApiAppCoreVersion() {
+  List<AlbumTemplate> crateApiLayoutAlbumPresets() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_album_template,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLayoutAlbumPresetsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLayoutAlbumPresetsConstMeta =>
+      const TaskConstMeta(debugName: "album_presets", argNames: []);
+
+  @override
+  String crateApiAppCoreVersion() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -294,7 +332,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -322,7 +360,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 9,
             port: port_,
           );
         },
@@ -340,6 +378,105 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiImageOpenImageConstMeta =>
       const TaskConstMeta(debugName: "open_image", argNames: ["path"]);
+
+  @override
+  ResolvedSpread crateApiLayoutResolveTemplate({
+    required AlbumTemplate template,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_album_template(template, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_resolved_spread,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLayoutResolveTemplateConstMeta,
+        argValues: [template],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLayoutResolveTemplateConstMeta =>
+      const TaskConstMeta(
+        debugName: "resolve_template",
+        argNames: ["template"],
+      );
+
+  @override
+  List<PrintSize> crateApiLayoutStandardPrintSizes() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_print_size,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLayoutStandardPrintSizesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLayoutStandardPrintSizesConstMeta =>
+      const TaskConstMeta(debugName: "standard_print_sizes", argNames: []);
+
+  @override
+  AlbumTemplate crateApiLayoutTemplateFromJson({required String json}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_album_template,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLayoutTemplateFromJsonConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLayoutTemplateFromJsonConstMeta =>
+      const TaskConstMeta(debugName: "template_from_json", argNames: ["json"]);
+
+  @override
+  String crateApiLayoutTemplateToJson({required AlbumTemplate template}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_album_template(template, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLayoutTemplateToJsonConstMeta,
+        argValues: [template],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLayoutTemplateToJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "template_to_json",
+        argNames: ["template"],
+      );
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_SourceImage => wire
@@ -389,9 +526,165 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AlbumTemplate dco_decode_album_template(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AlbumTemplate(
+      name: dco_decode_String(arr[0]),
+      left: dco_decode_page_layout(arr[1]),
+      rightMode: dco_decode_right_page_mode(arr[2]),
+      rightCustom: dco_decode_opt_box_autoadd_page_layout(arr[3]),
+      spineGapMm: dco_decode_f_64(arr[4]),
+      vAlign: dco_decode_v_align(arr[5]),
+      nudges: dco_decode_list_slot_nudge(arr[6]),
+    );
+  }
+
+  @protected
+  AlbumTemplate dco_decode_box_autoadd_album_template(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_album_template(raw);
+  }
+
+  @protected
+  Insets dco_decode_box_autoadd_insets(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_insets(raw);
+  }
+
+  @protected
+  PageLayout dco_decode_box_autoadd_page_layout(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_page_layout(raw);
+  }
+
+  @protected
+  RectMm dco_decode_box_autoadd_rect_mm(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rect_mm(raw);
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  Insets dco_decode_insets(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return Insets(
+      top: dco_decode_f_64(arr[0]),
+      right: dco_decode_f_64(arr[1]),
+      bottom: dco_decode_f_64(arr[2]),
+      left: dco_decode_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<AlbumTemplate> dco_decode_list_album_template(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_album_template).toList();
+  }
+
+  @protected
+  List<PocketColumn> dco_decode_list_pocket_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_pocket_column).toList();
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<PrintSize> dco_decode_list_print_size(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_print_size).toList();
+  }
+
+  @protected
+  List<ResolvedSlot> dco_decode_list_resolved_slot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_resolved_slot).toList();
+  }
+
+  @protected
+  List<SlotNudge> dco_decode_list_slot_nudge(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_slot_nudge).toList();
+  }
+
+  @protected
+  List<SlotSpec> dco_decode_list_slot_spec(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_slot_spec).toList();
+  }
+
+  @protected
+  Insets? dco_decode_opt_box_autoadd_insets(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_insets(raw);
+  }
+
+  @protected
+  PageLayout? dco_decode_opt_box_autoadd_page_layout(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_page_layout(raw);
+  }
+
+  @protected
+  RectMm? dco_decode_opt_box_autoadd_rect_mm(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rect_mm(raw);
+  }
+
+  @protected
+  PageLayout dco_decode_page_layout(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return PageLayout(
+      columns: dco_decode_list_pocket_column(arr[0]),
+      columnGapMm: dco_decode_f_64(arr[1]),
+      rowGapMm: dco_decode_f_64(arr[2]),
+      pocketInset: dco_decode_insets(arr[3]),
+    );
+  }
+
+  @protected
+  PageSide dco_decode_page_side(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PageSide.values[raw as int];
+  }
+
+  @protected
+  PocketColumn dco_decode_pocket_column(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return PocketColumn(slots: dco_decode_list_slot_spec(arr[0]));
   }
 
   @protected
@@ -405,6 +698,104 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       height: dco_decode_u_32(arr[1]),
       rgba: dco_decode_list_prim_u_8_strict(arr[2]),
       elapsedMs: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  PrintOrientation dco_decode_print_orientation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PrintOrientation.values[raw as int];
+  }
+
+  @protected
+  PrintSize dco_decode_print_size(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PrintSize(
+      label: dco_decode_String(arr[0]),
+      shortMm: dco_decode_f_64(arr[1]),
+      longMm: dco_decode_f_64(arr[2]),
+    );
+  }
+
+  @protected
+  RectMm dco_decode_rect_mm(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return RectMm(
+      x: dco_decode_f_64(arr[0]),
+      y: dco_decode_f_64(arr[1]),
+      width: dco_decode_f_64(arr[2]),
+      height: dco_decode_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  ResolvedSlot dco_decode_resolved_slot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return ResolvedSlot(
+      id: dco_decode_String(arr[0]),
+      page: dco_decode_page_side(arr[1]),
+      column: dco_decode_u_32(arr[2]),
+      row: dco_decode_u_32(arr[3]),
+      window: dco_decode_rect_mm(arr[4]),
+      print: dco_decode_rect_mm(arr[5]),
+      printLabel: dco_decode_String(arr[6]),
+      orientation: dco_decode_print_orientation(arr[7]),
+    );
+  }
+
+  @protected
+  ResolvedSpread dco_decode_resolved_spread(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ResolvedSpread(
+      slots: dco_decode_list_resolved_slot(arr[0]),
+      widthMm: dco_decode_f_64(arr[1]),
+      heightMm: dco_decode_f_64(arr[2]),
+      spine: dco_decode_opt_box_autoadd_rect_mm(arr[3]),
+      warnings: dco_decode_list_String(arr[4]),
+    );
+  }
+
+  @protected
+  RightPageMode dco_decode_right_page_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RightPageMode.values[raw as int];
+  }
+
+  @protected
+  SlotNudge dco_decode_slot_nudge(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SlotNudge(
+      slotId: dco_decode_String(arr[0]),
+      dxMm: dco_decode_f_64(arr[1]),
+      dyMm: dco_decode_f_64(arr[2]),
+    );
+  }
+
+  @protected
+  SlotSpec dco_decode_slot_spec(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SlotSpec(
+      print: dco_decode_print_size(arr[0]),
+      orientation: dco_decode_print_orientation(arr[1]),
+      insetOverride: dco_decode_opt_box_autoadd_insets(arr[2]),
     );
   }
 
@@ -430,6 +821,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_usize(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeU64(raw);
+  }
+
+  @protected
+  VAlign dco_decode_v_align(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return VAlign.values[raw as int];
   }
 
   @protected
@@ -483,10 +880,238 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AlbumTemplate sse_decode_album_template(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_left = sse_decode_page_layout(deserializer);
+    var var_rightMode = sse_decode_right_page_mode(deserializer);
+    var var_rightCustom = sse_decode_opt_box_autoadd_page_layout(deserializer);
+    var var_spineGapMm = sse_decode_f_64(deserializer);
+    var var_vAlign = sse_decode_v_align(deserializer);
+    var var_nudges = sse_decode_list_slot_nudge(deserializer);
+    return AlbumTemplate(
+      name: var_name,
+      left: var_left,
+      rightMode: var_rightMode,
+      rightCustom: var_rightCustom,
+      spineGapMm: var_spineGapMm,
+      vAlign: var_vAlign,
+      nudges: var_nudges,
+    );
+  }
+
+  @protected
+  AlbumTemplate sse_decode_box_autoadd_album_template(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_album_template(deserializer));
+  }
+
+  @protected
+  Insets sse_decode_box_autoadd_insets(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_insets(deserializer));
+  }
+
+  @protected
+  PageLayout sse_decode_box_autoadd_page_layout(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_page_layout(deserializer));
+  }
+
+  @protected
+  RectMm sse_decode_box_autoadd_rect_mm(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rect_mm(deserializer));
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  Insets sse_decode_insets(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_top = sse_decode_f_64(deserializer);
+    var var_right = sse_decode_f_64(deserializer);
+    var var_bottom = sse_decode_f_64(deserializer);
+    var var_left = sse_decode_f_64(deserializer);
+    return Insets(
+      top: var_top,
+      right: var_right,
+      bottom: var_bottom,
+      left: var_left,
+    );
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AlbumTemplate> sse_decode_list_album_template(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AlbumTemplate>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_album_template(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PocketColumn> sse_decode_list_pocket_column(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PocketColumn>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_pocket_column(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<PrintSize> sse_decode_list_print_size(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PrintSize>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_print_size(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ResolvedSlot> sse_decode_list_resolved_slot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ResolvedSlot>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_resolved_slot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SlotNudge> sse_decode_list_slot_nudge(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SlotNudge>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_slot_nudge(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SlotSpec> sse_decode_list_slot_spec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SlotSpec>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_slot_spec(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Insets? sse_decode_opt_box_autoadd_insets(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_insets(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PageLayout? sse_decode_opt_box_autoadd_page_layout(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_page_layout(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RectMm? sse_decode_opt_box_autoadd_rect_mm(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rect_mm(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PageLayout sse_decode_page_layout(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_columns = sse_decode_list_pocket_column(deserializer);
+    var var_columnGapMm = sse_decode_f_64(deserializer);
+    var var_rowGapMm = sse_decode_f_64(deserializer);
+    var var_pocketInset = sse_decode_insets(deserializer);
+    return PageLayout(
+      columns: var_columns,
+      columnGapMm: var_columnGapMm,
+      rowGapMm: var_rowGapMm,
+      pocketInset: var_pocketInset,
+    );
+  }
+
+  @protected
+  PageSide sse_decode_page_side(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PageSide.values[inner];
+  }
+
+  @protected
+  PocketColumn sse_decode_pocket_column(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_slots = sse_decode_list_slot_spec(deserializer);
+    return PocketColumn(slots: var_slots);
   }
 
   @protected
@@ -501,6 +1126,105 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       height: var_height,
       rgba: var_rgba,
       elapsedMs: var_elapsedMs,
+    );
+  }
+
+  @protected
+  PrintOrientation sse_decode_print_orientation(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PrintOrientation.values[inner];
+  }
+
+  @protected
+  PrintSize sse_decode_print_size(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_label = sse_decode_String(deserializer);
+    var var_shortMm = sse_decode_f_64(deserializer);
+    var var_longMm = sse_decode_f_64(deserializer);
+    return PrintSize(
+      label: var_label,
+      shortMm: var_shortMm,
+      longMm: var_longMm,
+    );
+  }
+
+  @protected
+  RectMm sse_decode_rect_mm(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_64(deserializer);
+    var var_y = sse_decode_f_64(deserializer);
+    var var_width = sse_decode_f_64(deserializer);
+    var var_height = sse_decode_f_64(deserializer);
+    return RectMm(x: var_x, y: var_y, width: var_width, height: var_height);
+  }
+
+  @protected
+  ResolvedSlot sse_decode_resolved_slot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_page = sse_decode_page_side(deserializer);
+    var var_column = sse_decode_u_32(deserializer);
+    var var_row = sse_decode_u_32(deserializer);
+    var var_window = sse_decode_rect_mm(deserializer);
+    var var_print = sse_decode_rect_mm(deserializer);
+    var var_printLabel = sse_decode_String(deserializer);
+    var var_orientation = sse_decode_print_orientation(deserializer);
+    return ResolvedSlot(
+      id: var_id,
+      page: var_page,
+      column: var_column,
+      row: var_row,
+      window: var_window,
+      print: var_print,
+      printLabel: var_printLabel,
+      orientation: var_orientation,
+    );
+  }
+
+  @protected
+  ResolvedSpread sse_decode_resolved_spread(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_slots = sse_decode_list_resolved_slot(deserializer);
+    var var_widthMm = sse_decode_f_64(deserializer);
+    var var_heightMm = sse_decode_f_64(deserializer);
+    var var_spine = sse_decode_opt_box_autoadd_rect_mm(deserializer);
+    var var_warnings = sse_decode_list_String(deserializer);
+    return ResolvedSpread(
+      slots: var_slots,
+      widthMm: var_widthMm,
+      heightMm: var_heightMm,
+      spine: var_spine,
+      warnings: var_warnings,
+    );
+  }
+
+  @protected
+  RightPageMode sse_decode_right_page_mode(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RightPageMode.values[inner];
+  }
+
+  @protected
+  SlotNudge sse_decode_slot_nudge(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_slotId = sse_decode_String(deserializer);
+    var var_dxMm = sse_decode_f_64(deserializer);
+    var var_dyMm = sse_decode_f_64(deserializer);
+    return SlotNudge(slotId: var_slotId, dxMm: var_dxMm, dyMm: var_dyMm);
+  }
+
+  @protected
+  SlotSpec sse_decode_slot_spec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_print = sse_decode_print_size(deserializer);
+    var var_orientation = sse_decode_print_orientation(deserializer);
+    var var_insetOverride = sse_decode_opt_box_autoadd_insets(deserializer);
+    return SlotSpec(
+      print: var_print,
+      orientation: var_orientation,
+      insetOverride: var_insetOverride,
     );
   }
 
@@ -528,9 +1252,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
+  VAlign sse_decode_v_align(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
+    var inner = sse_decode_i_32(deserializer);
+    return VAlign.values[inner];
   }
 
   @protected
@@ -594,6 +1319,102 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_album_template(AlbumTemplate self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_page_layout(self.left, serializer);
+    sse_encode_right_page_mode(self.rightMode, serializer);
+    sse_encode_opt_box_autoadd_page_layout(self.rightCustom, serializer);
+    sse_encode_f_64(self.spineGapMm, serializer);
+    sse_encode_v_align(self.vAlign, serializer);
+    sse_encode_list_slot_nudge(self.nudges, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_album_template(
+    AlbumTemplate self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_album_template(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_insets(Insets self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_insets(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_page_layout(
+    PageLayout self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_page_layout(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rect_mm(RectMm self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rect_mm(self, serializer);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_insets(Insets self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.top, serializer);
+    sse_encode_f_64(self.right, serializer);
+    sse_encode_f_64(self.bottom, serializer);
+    sse_encode_f_64(self.left, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_album_template(
+    List<AlbumTemplate> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_album_template(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_pocket_column(
+    List<PocketColumn> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_pocket_column(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -604,12 +1425,197 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_print_size(
+    List<PrintSize> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_print_size(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_resolved_slot(
+    List<ResolvedSlot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_resolved_slot(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_slot_nudge(
+    List<SlotNudge> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_slot_nudge(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_slot_spec(
+    List<SlotSpec> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_slot_spec(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_insets(
+    Insets? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_insets(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_page_layout(
+    PageLayout? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_page_layout(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_rect_mm(
+    RectMm? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rect_mm(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_page_layout(PageLayout self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_pocket_column(self.columns, serializer);
+    sse_encode_f_64(self.columnGapMm, serializer);
+    sse_encode_f_64(self.rowGapMm, serializer);
+    sse_encode_insets(self.pocketInset, serializer);
+  }
+
+  @protected
+  void sse_encode_page_side(PageSide self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_pocket_column(PocketColumn self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_slot_spec(self.slots, serializer);
+  }
+
+  @protected
   void sse_encode_preview_image(PreviewImage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
     sse_encode_list_prim_u_8_strict(self.rgba, serializer);
     sse_encode_u_32(self.elapsedMs, serializer);
+  }
+
+  @protected
+  void sse_encode_print_orientation(
+    PrintOrientation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_print_size(PrintSize self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.label, serializer);
+    sse_encode_f_64(self.shortMm, serializer);
+    sse_encode_f_64(self.longMm, serializer);
+  }
+
+  @protected
+  void sse_encode_rect_mm(RectMm self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.x, serializer);
+    sse_encode_f_64(self.y, serializer);
+    sse_encode_f_64(self.width, serializer);
+    sse_encode_f_64(self.height, serializer);
+  }
+
+  @protected
+  void sse_encode_resolved_slot(ResolvedSlot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_page_side(self.page, serializer);
+    sse_encode_u_32(self.column, serializer);
+    sse_encode_u_32(self.row, serializer);
+    sse_encode_rect_mm(self.window, serializer);
+    sse_encode_rect_mm(self.print, serializer);
+    sse_encode_String(self.printLabel, serializer);
+    sse_encode_print_orientation(self.orientation, serializer);
+  }
+
+  @protected
+  void sse_encode_resolved_spread(
+    ResolvedSpread self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_resolved_slot(self.slots, serializer);
+    sse_encode_f_64(self.widthMm, serializer);
+    sse_encode_f_64(self.heightMm, serializer);
+    sse_encode_opt_box_autoadd_rect_mm(self.spine, serializer);
+    sse_encode_list_String(self.warnings, serializer);
+  }
+
+  @protected
+  void sse_encode_right_page_mode(
+    RightPageMode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_slot_nudge(SlotNudge self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.slotId, serializer);
+    sse_encode_f_64(self.dxMm, serializer);
+    sse_encode_f_64(self.dyMm, serializer);
+  }
+
+  @protected
+  void sse_encode_slot_spec(SlotSpec self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_print_size(self.print, serializer);
+    sse_encode_print_orientation(self.orientation, serializer);
+    sse_encode_opt_box_autoadd_insets(self.insetOverride, serializer);
   }
 
   @protected
@@ -636,9 +1642,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
+  void sse_encode_v_align(VAlign self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

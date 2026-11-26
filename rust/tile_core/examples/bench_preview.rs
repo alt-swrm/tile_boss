@@ -3,12 +3,19 @@ use std::time::Instant;
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let path = args.next().expect("usage: bench_preview <image> [max_side]");
+    let path = args
+        .next()
+        .expect("usage: bench_preview <image> [max_side]");
     let max_side: u32 = args.next().map_or(2048, |s| s.parse().expect("max_side"));
 
     let t = Instant::now();
     let img = tile_core::imaging::load(path.as_ref()).expect("decode");
-    println!("decode  {}x{}  {:?}", img.width(), img.height(), t.elapsed());
+    println!(
+        "decode  {}x{}  {:?}",
+        img.width(),
+        img.height(),
+        t.elapsed()
+    );
 
     let t = Instant::now();
     let p = tile_core::imaging::preview(&img, max_side).expect("preview");

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
-import 'features/preview/preview_page.dart';
+import 'features/home/home_shell.dart';
 
 class TileBossApp extends StatelessWidget {
   const TileBossApp({super.key});
@@ -13,7 +13,7 @@ class TileBossApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      home: const PreviewPage(),
+      home: const HomeShell(),
     );
   }
 }

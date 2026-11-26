@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1866055741;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1943450498;
 
 // Section: executor
 
@@ -291,6 +291,35 @@ fn wire__crate__api__image__SourceImage_width_impl(
         },
     )
 }
+fn wire__crate__api__layout__album_presets_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "album_presets",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::layout::album_presets())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__app__core_version_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -389,6 +418,131 @@ fn wire__crate__api__image__open_image_impl(
         },
     )
 }
+fn wire__crate__api__layout__resolve_template_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "resolve_template",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_template = <crate::layout::model::AlbumTemplate>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::layout::resolve_template(api_template)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__layout__standard_print_sizes_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "standard_print_sizes",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::layout::standard_print_sizes())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__layout__template_from_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "template_from_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::layout::template_from_json(api_json)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__layout__template_to_json_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "template_to_json",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_template = <crate::layout::model::AlbumTemplate>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::layout::template_to_json(api_template)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 
 // Section: related_funcs
 
@@ -434,6 +588,99 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for crate::layout::model::AlbumTemplate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_left = <crate::layout::model::PageLayout>::sse_decode(deserializer);
+        let mut var_rightMode = <crate::layout::model::RightPageMode>::sse_decode(deserializer);
+        let mut var_rightCustom =
+            <Option<crate::layout::model::PageLayout>>::sse_decode(deserializer);
+        let mut var_spineGapMm = <f64>::sse_decode(deserializer);
+        let mut var_vAlign = <crate::layout::model::VAlign>::sse_decode(deserializer);
+        let mut var_nudges = <Vec<crate::layout::model::SlotNudge>>::sse_decode(deserializer);
+        return crate::layout::model::AlbumTemplate {
+            name: var_name,
+            left: var_left,
+            right_mode: var_rightMode,
+            right_custom: var_rightCustom,
+            spine_gap_mm: var_spineGapMm,
+            v_align: var_vAlign,
+            nudges: var_nudges,
+        };
+    }
+}
+
+impl SseDecode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::geometry::Insets {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_top = <f64>::sse_decode(deserializer);
+        let mut var_right = <f64>::sse_decode(deserializer);
+        let mut var_bottom = <f64>::sse_decode(deserializer);
+        let mut var_left = <f64>::sse_decode(deserializer);
+        return crate::geometry::Insets {
+            top: var_top,
+            right: var_right,
+            bottom: var_bottom,
+            left: var_left,
+        };
+    }
+}
+
+impl SseDecode for Vec<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::model::AlbumTemplate> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::model::AlbumTemplate>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::model::PocketColumn> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::model::PocketColumn>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -443,6 +690,125 @@ impl SseDecode for Vec<u8> {
             ans_.push(<u8>::sse_decode(deserializer));
         }
         return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::model::PrintSize> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::model::PrintSize>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::resolve::ResolvedSlot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::resolve::ResolvedSlot>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::model::SlotNudge> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::model::SlotNudge>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::model::SlotSpec> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::model::SlotSpec>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Option<crate::geometry::Insets> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::geometry::Insets>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::layout::model::PageLayout> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::layout::model::PageLayout>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::geometry::RectMm> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::geometry::RectMm>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for crate::layout::model::PageLayout {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_columns = <Vec<crate::layout::model::PocketColumn>>::sse_decode(deserializer);
+        let mut var_columnGapMm = <f64>::sse_decode(deserializer);
+        let mut var_rowGapMm = <f64>::sse_decode(deserializer);
+        let mut var_pocketInset = <crate::geometry::Insets>::sse_decode(deserializer);
+        return crate::layout::model::PageLayout {
+            columns: var_columns,
+            column_gap_mm: var_columnGapMm,
+            row_gap_mm: var_rowGapMm,
+            pocket_inset: var_pocketInset,
+        };
+    }
+}
+
+impl SseDecode for crate::layout::resolve::PageSide {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::layout::resolve::PageSide::Left,
+            1 => crate::layout::resolve::PageSide::Right,
+            _ => unreachable!("Invalid variant for PageSide: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::layout::model::PocketColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_slots = <Vec<crate::layout::model::SlotSpec>>::sse_decode(deserializer);
+        return crate::layout::model::PocketColumn { slots: var_slots };
     }
 }
 
@@ -458,6 +824,134 @@ impl SseDecode for crate::api::image::PreviewImage {
             height: var_height,
             rgba: var_rgba,
             elapsed_ms: var_elapsedMs,
+        };
+    }
+}
+
+impl SseDecode for crate::layout::model::PrintOrientation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::layout::model::PrintOrientation::Portrait,
+            1 => crate::layout::model::PrintOrientation::Landscape,
+            _ => unreachable!("Invalid variant for PrintOrientation: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::layout::model::PrintSize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_shortMm = <f64>::sse_decode(deserializer);
+        let mut var_longMm = <f64>::sse_decode(deserializer);
+        return crate::layout::model::PrintSize {
+            label: var_label,
+            short_mm: var_shortMm,
+            long_mm: var_longMm,
+        };
+    }
+}
+
+impl SseDecode for crate::geometry::RectMm {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        let mut var_width = <f64>::sse_decode(deserializer);
+        let mut var_height = <f64>::sse_decode(deserializer);
+        return crate::geometry::RectMm {
+            x: var_x,
+            y: var_y,
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::layout::resolve::ResolvedSlot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_page = <crate::layout::resolve::PageSide>::sse_decode(deserializer);
+        let mut var_column = <u32>::sse_decode(deserializer);
+        let mut var_row = <u32>::sse_decode(deserializer);
+        let mut var_window = <crate::geometry::RectMm>::sse_decode(deserializer);
+        let mut var_print = <crate::geometry::RectMm>::sse_decode(deserializer);
+        let mut var_printLabel = <String>::sse_decode(deserializer);
+        let mut var_orientation =
+            <crate::layout::model::PrintOrientation>::sse_decode(deserializer);
+        return crate::layout::resolve::ResolvedSlot {
+            id: var_id,
+            page: var_page,
+            column: var_column,
+            row: var_row,
+            window: var_window,
+            print: var_print,
+            print_label: var_printLabel,
+            orientation: var_orientation,
+        };
+    }
+}
+
+impl SseDecode for crate::layout::resolve::ResolvedSpread {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_slots = <Vec<crate::layout::resolve::ResolvedSlot>>::sse_decode(deserializer);
+        let mut var_widthMm = <f64>::sse_decode(deserializer);
+        let mut var_heightMm = <f64>::sse_decode(deserializer);
+        let mut var_spine = <Option<crate::geometry::RectMm>>::sse_decode(deserializer);
+        let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
+        return crate::layout::resolve::ResolvedSpread {
+            slots: var_slots,
+            width_mm: var_widthMm,
+            height_mm: var_heightMm,
+            spine: var_spine,
+            warnings: var_warnings,
+        };
+    }
+}
+
+impl SseDecode for crate::layout::model::RightPageMode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::layout::model::RightPageMode::None,
+            1 => crate::layout::model::RightPageMode::Same,
+            2 => crate::layout::model::RightPageMode::Mirror,
+            3 => crate::layout::model::RightPageMode::Custom,
+            _ => unreachable!("Invalid variant for RightPageMode: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::layout::model::SlotNudge {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_slotId = <String>::sse_decode(deserializer);
+        let mut var_dxMm = <f64>::sse_decode(deserializer);
+        let mut var_dyMm = <f64>::sse_decode(deserializer);
+        return crate::layout::model::SlotNudge {
+            slot_id: var_slotId,
+            dx_mm: var_dxMm,
+            dy_mm: var_dyMm,
+        };
+    }
+}
+
+impl SseDecode for crate::layout::model::SlotSpec {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_print = <crate::layout::model::PrintSize>::sse_decode(deserializer);
+        let mut var_orientation =
+            <crate::layout::model::PrintOrientation>::sse_decode(deserializer);
+        let mut var_insetOverride = <Option<crate::geometry::Insets>>::sse_decode(deserializer);
+        return crate::layout::model::SlotSpec {
+            print: var_print,
+            orientation: var_orientation,
+            inset_override: var_insetOverride,
         };
     }
 }
@@ -488,10 +982,16 @@ impl SseDecode for usize {
     }
 }
 
-impl SseDecode for i32 {
+impl SseDecode for crate::layout::model::VAlign {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::layout::model::VAlign::Top,
+            1 => crate::layout::model::VAlign::Center,
+            2 => crate::layout::model::VAlign::Bottom,
+            _ => unreachable!("Invalid variant for VAlign: {}", inner),
+        };
     }
 }
 
@@ -512,8 +1012,8 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         4 => wire__crate__api__image__SourceImage_preview_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__image__open_image_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__image__open_image_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -530,7 +1030,12 @@ fn pde_ffi_dispatcher_sync_impl(
         2 => wire__crate__api__image__SourceImage_height_impl(ptr, rust_vec_len, data_len),
         3 => wire__crate__api__image__SourceImage_path_impl(ptr, rust_vec_len, data_len),
         5 => wire__crate__api__image__SourceImage_width_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__app__core_version_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__layout__album_presets_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__app__core_version_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__layout__resolve_template_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__layout__standard_print_sizes_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__layout__template_from_json_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__layout__template_to_json_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -553,6 +1058,111 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<SourceImage>> for SourceImage 
 }
 
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::AlbumTemplate {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.left.into_into_dart().into_dart(),
+            self.right_mode.into_into_dart().into_dart(),
+            self.right_custom.into_into_dart().into_dart(),
+            self.spine_gap_mm.into_into_dart().into_dart(),
+            self.v_align.into_into_dart().into_dart(),
+            self.nudges.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::AlbumTemplate
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::AlbumTemplate>
+    for crate::layout::model::AlbumTemplate
+{
+    fn into_into_dart(self) -> crate::layout::model::AlbumTemplate {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::geometry::Insets {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.top.into_into_dart().into_dart(),
+            self.right.into_into_dart().into_dart(),
+            self.bottom.into_into_dart().into_dart(),
+            self.left.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::geometry::Insets {}
+impl flutter_rust_bridge::IntoIntoDart<crate::geometry::Insets> for crate::geometry::Insets {
+    fn into_into_dart(self) -> crate::geometry::Insets {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::PageLayout {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.columns.into_into_dart().into_dart(),
+            self.column_gap_mm.into_into_dart().into_dart(),
+            self.row_gap_mm.into_into_dart().into_dart(),
+            self.pocket_inset.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::PageLayout
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::PageLayout>
+    for crate::layout::model::PageLayout
+{
+    fn into_into_dart(self) -> crate::layout::model::PageLayout {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::resolve::PageSide {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Left => 0.into_dart(),
+            Self::Right => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::resolve::PageSide
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::resolve::PageSide>
+    for crate::layout::resolve::PageSide
+{
+    fn into_into_dart(self) -> crate::layout::resolve::PageSide {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::PocketColumn {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.slots.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::PocketColumn
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::PocketColumn>
+    for crate::layout::model::PocketColumn
+{
+    fn into_into_dart(self) -> crate::layout::model::PocketColumn {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::image::PreviewImage {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -572,6 +1182,204 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::image::PreviewImage>
     for crate::api::image::PreviewImage
 {
     fn into_into_dart(self) -> crate::api::image::PreviewImage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::PrintOrientation {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Portrait => 0.into_dart(),
+            Self::Landscape => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::PrintOrientation
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::PrintOrientation>
+    for crate::layout::model::PrintOrientation
+{
+    fn into_into_dart(self) -> crate::layout::model::PrintOrientation {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::PrintSize {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.label.into_into_dart().into_dart(),
+            self.short_mm.into_into_dart().into_dart(),
+            self.long_mm.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::PrintSize
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::PrintSize>
+    for crate::layout::model::PrintSize
+{
+    fn into_into_dart(self) -> crate::layout::model::PrintSize {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::geometry::RectMm {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::geometry::RectMm {}
+impl flutter_rust_bridge::IntoIntoDart<crate::geometry::RectMm> for crate::geometry::RectMm {
+    fn into_into_dart(self) -> crate::geometry::RectMm {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::resolve::ResolvedSlot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.page.into_into_dart().into_dart(),
+            self.column.into_into_dart().into_dart(),
+            self.row.into_into_dart().into_dart(),
+            self.window.into_into_dart().into_dart(),
+            self.print.into_into_dart().into_dart(),
+            self.print_label.into_into_dart().into_dart(),
+            self.orientation.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::resolve::ResolvedSlot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::resolve::ResolvedSlot>
+    for crate::layout::resolve::ResolvedSlot
+{
+    fn into_into_dart(self) -> crate::layout::resolve::ResolvedSlot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::resolve::ResolvedSpread {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.slots.into_into_dart().into_dart(),
+            self.width_mm.into_into_dart().into_dart(),
+            self.height_mm.into_into_dart().into_dart(),
+            self.spine.into_into_dart().into_dart(),
+            self.warnings.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::resolve::ResolvedSpread
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::resolve::ResolvedSpread>
+    for crate::layout::resolve::ResolvedSpread
+{
+    fn into_into_dart(self) -> crate::layout::resolve::ResolvedSpread {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::RightPageMode {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::None => 0.into_dart(),
+            Self::Same => 1.into_dart(),
+            Self::Mirror => 2.into_dart(),
+            Self::Custom => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::RightPageMode
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::RightPageMode>
+    for crate::layout::model::RightPageMode
+{
+    fn into_into_dart(self) -> crate::layout::model::RightPageMode {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::SlotNudge {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.slot_id.into_into_dart().into_dart(),
+            self.dx_mm.into_into_dart().into_dart(),
+            self.dy_mm.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::SlotNudge
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::SlotNudge>
+    for crate::layout::model::SlotNudge
+{
+    fn into_into_dart(self) -> crate::layout::model::SlotNudge {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::SlotSpec {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.print.into_into_dart().into_dart(),
+            self.orientation.into_into_dart().into_dart(),
+            self.inset_override.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::SlotSpec
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::SlotSpec>
+    for crate::layout::model::SlotSpec
+{
+    fn into_into_dart(self) -> crate::layout::model::SlotSpec {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::VAlign {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Top => 0.into_dart(),
+            Self::Center => 1.into_dart(),
+            Self::Bottom => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::layout::model::VAlign {}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::VAlign>
+    for crate::layout::model::VAlign
+{
+    fn into_into_dart(self) -> crate::layout::model::VAlign {
         self
     }
 }
@@ -608,6 +1416,73 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for crate::layout::model::AlbumTemplate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <crate::layout::model::PageLayout>::sse_encode(self.left, serializer);
+        <crate::layout::model::RightPageMode>::sse_encode(self.right_mode, serializer);
+        <Option<crate::layout::model::PageLayout>>::sse_encode(self.right_custom, serializer);
+        <f64>::sse_encode(self.spine_gap_mm, serializer);
+        <crate::layout::model::VAlign>::sse_encode(self.v_align, serializer);
+        <Vec<crate::layout::model::SlotNudge>>::sse_encode(self.nudges, serializer);
+    }
+}
+
+impl SseEncode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::geometry::Insets {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.top, serializer);
+        <f64>::sse_encode(self.right, serializer);
+        <f64>::sse_encode(self.bottom, serializer);
+        <f64>::sse_encode(self.left, serializer);
+    }
+}
+
+impl SseEncode for Vec<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <String>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::layout::model::AlbumTemplate> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::model::AlbumTemplate>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::layout::model::PocketColumn> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::model::PocketColumn>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -618,6 +1493,109 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::layout::model::PrintSize> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::model::PrintSize>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::layout::resolve::ResolvedSlot> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::resolve::ResolvedSlot>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::layout::model::SlotNudge> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::model::SlotNudge>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::layout::model::SlotSpec> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::model::SlotSpec>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::geometry::Insets> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::geometry::Insets>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::layout::model::PageLayout> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::layout::model::PageLayout>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::geometry::RectMm> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::geometry::RectMm>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::layout::model::PageLayout {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::layout::model::PocketColumn>>::sse_encode(self.columns, serializer);
+        <f64>::sse_encode(self.column_gap_mm, serializer);
+        <f64>::sse_encode(self.row_gap_mm, serializer);
+        <crate::geometry::Insets>::sse_encode(self.pocket_inset, serializer);
+    }
+}
+
+impl SseEncode for crate::layout::resolve::PageSide {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::layout::resolve::PageSide::Left => 0,
+                crate::layout::resolve::PageSide::Right => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::layout::model::PocketColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::layout::model::SlotSpec>>::sse_encode(self.slots, serializer);
+    }
+}
+
 impl SseEncode for crate::api::image::PreviewImage {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -625,6 +1603,102 @@ impl SseEncode for crate::api::image::PreviewImage {
         <u32>::sse_encode(self.height, serializer);
         <Vec<u8>>::sse_encode(self.rgba, serializer);
         <u32>::sse_encode(self.elapsed_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::layout::model::PrintOrientation {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::layout::model::PrintOrientation::Portrait => 0,
+                crate::layout::model::PrintOrientation::Landscape => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::layout::model::PrintSize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.label, serializer);
+        <f64>::sse_encode(self.short_mm, serializer);
+        <f64>::sse_encode(self.long_mm, serializer);
+    }
+}
+
+impl SseEncode for crate::geometry::RectMm {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+        <f64>::sse_encode(self.width, serializer);
+        <f64>::sse_encode(self.height, serializer);
+    }
+}
+
+impl SseEncode for crate::layout::resolve::ResolvedSlot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <crate::layout::resolve::PageSide>::sse_encode(self.page, serializer);
+        <u32>::sse_encode(self.column, serializer);
+        <u32>::sse_encode(self.row, serializer);
+        <crate::geometry::RectMm>::sse_encode(self.window, serializer);
+        <crate::geometry::RectMm>::sse_encode(self.print, serializer);
+        <String>::sse_encode(self.print_label, serializer);
+        <crate::layout::model::PrintOrientation>::sse_encode(self.orientation, serializer);
+    }
+}
+
+impl SseEncode for crate::layout::resolve::ResolvedSpread {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::layout::resolve::ResolvedSlot>>::sse_encode(self.slots, serializer);
+        <f64>::sse_encode(self.width_mm, serializer);
+        <f64>::sse_encode(self.height_mm, serializer);
+        <Option<crate::geometry::RectMm>>::sse_encode(self.spine, serializer);
+        <Vec<String>>::sse_encode(self.warnings, serializer);
+    }
+}
+
+impl SseEncode for crate::layout::model::RightPageMode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::layout::model::RightPageMode::None => 0,
+                crate::layout::model::RightPageMode::Same => 1,
+                crate::layout::model::RightPageMode::Mirror => 2,
+                crate::layout::model::RightPageMode::Custom => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::layout::model::SlotNudge {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.slot_id, serializer);
+        <f64>::sse_encode(self.dx_mm, serializer);
+        <f64>::sse_encode(self.dy_mm, serializer);
+    }
+}
+
+impl SseEncode for crate::layout::model::SlotSpec {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::layout::model::PrintSize>::sse_encode(self.print, serializer);
+        <crate::layout::model::PrintOrientation>::sse_encode(self.orientation, serializer);
+        <Option<crate::geometry::Insets>>::sse_encode(self.inset_override, serializer);
     }
 }
 
@@ -657,10 +1731,20 @@ impl SseEncode for usize {
     }
 }
 
-impl SseEncode for i32 {
+impl SseEncode for crate::layout::model::VAlign {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+        <i32>::sse_encode(
+            match self {
+                crate::layout::model::VAlign::Top => 0,
+                crate::layout::model::VAlign::Center => 1,
+                crate::layout::model::VAlign::Bottom => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

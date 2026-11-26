@@ -49,6 +49,13 @@ Slot (resolved) {
 }
 ```
 
+Rule of thumb enforced by validation: a visible gap must be at least the sum
+of the hidden edges on both sides of it, otherwise the prints would physically
+overlap (reported as a warning).
+
+Dart-facing type names avoid Flutter clashes: `RectMm`, `PocketColumn`,
+`PrintOrientation`.
+
 Builder resolves columns → absolute `Slot` rects. A freeform editor can then
 nudge or add slots for albums that don't fit the column model.
 
@@ -147,8 +154,8 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
 
 ## 7. Milestones
 
-1. **Skeleton (Linux)** — Flutter app, Rust crate, FRB bridge, open image → preview.
-2. **Template model** — column builder, mirror, spine gap, insets, JSON, tests.
+1. ✅ **Skeleton (Linux)** — Flutter app, Rust crate, FRB bridge, open image → preview.
+2. ✅ **Template model** — column builder, mirror, spine gap, insets, JSON, tests.
 3. **Geometry + export** — window mapping, parallel export to folders, report,
    calibration sheet. *(Usable end-to-end via a minimal UI here.)*
 4. **Spread editor** — canvas, slot assignment, multi-photo groups, transforms, DPI warnings.

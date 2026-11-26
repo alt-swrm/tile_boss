@@ -5,11 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/rust_image.dart';
 import '../../core/widgets/glass_card.dart';
-import '../../core/widgets/gradient_background.dart';
-import '../../src/rust/api/app.dart';
 import '../../src/rust/api/image.dart';
 
-/// Milestone 1: open a photo, decode it in Rust, show a downscaled preview.
+/// Open a photo, decode it in Rust, show a downscaled preview.
 class PreviewPage extends StatefulWidget {
   const PreviewPage({super.key});
 
@@ -76,59 +74,37 @@ class _PreviewPageState extends State<PreviewPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      body: GradientBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Tile Boss',
-                  style: text.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w300,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'One photo, many pockets.  ·  core v${coreVersion()}',
-                  style: text.bodyMedium,
-                ),
-                const SizedBox(height: 24),
-                Expanded(
-                  child: GlassCard(
-                    padding: const EdgeInsets.all(16),
-                    child: _buildCanvas(text),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_source != null)
-                  _InfoRow(source: _source!, previewMs: _previewMs),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _error!,
-                      style: text.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                Center(
-                  child: FilledButton.icon(
-                    key: const Key('open-photo'),
-                    onPressed: _busy ? null : _pickAndOpen,
-                    icon: const Icon(Icons.add_photo_alternate_outlined),
-                    label: const Text('Open photo'),
-                  ),
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: GlassCard(
+            padding: const EdgeInsets.all(16),
+            child: _buildCanvas(text),
           ),
         ),
-      ),
+        const SizedBox(height: 16),
+        if (_source != null) _InfoRow(source: _source!, previewMs: _previewMs),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _error!,
+              style: text.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        Center(
+          child: FilledButton.icon(
+            key: const Key('open-photo'),
+            onPressed: _busy ? null : _pickAndOpen,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: const Text('Open photo'),
+          ),
+        ),
+      ],
     );
   }
 

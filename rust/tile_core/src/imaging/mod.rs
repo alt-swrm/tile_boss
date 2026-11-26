@@ -75,8 +75,7 @@ pub fn resize(image: &DynamicImage, width: u32, height: u32) -> Result<DynamicIm
         _ => image,
     };
     let mut dst = DynamicImage::new(width, height, src.color());
-    let options =
-        ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
+    let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
     Resizer::new()
         .resize(src, &mut dst, &options)
         .map_err(|e: fr::ResizeError| ImagingError::Resize(e.to_string()))?;
@@ -118,11 +117,17 @@ mod tests {
     #[test]
     fn preview_rejects_zero_size() {
         let img = DynamicImage::new_rgb8(10, 10);
-        assert!(matches!(preview(&img, 0), Err(ImagingError::InvalidSize(0))));
+        assert!(matches!(
+            preview(&img, 0),
+            Err(ImagingError::InvalidSize(0))
+        ));
     }
 
     #[test]
     fn load_reports_missing_file() {
-        assert!(matches!(load(Path::new("/nonexistent/x.jpg")), Err(ImagingError::Io(_))));
+        assert!(matches!(
+            load(Path::new("/nonexistent/x.jpg")),
+            Err(ImagingError::Io(_))
+        ));
     }
 }

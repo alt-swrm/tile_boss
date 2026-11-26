@@ -6,4 +6,6 @@
 
 pub mod api;
 mod frb_generated;
+pub mod geometry;
 pub mod imaging;
+pub mod layout;

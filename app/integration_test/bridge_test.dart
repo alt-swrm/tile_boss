@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:tile_boss/app.dart';
+import 'package:tile_boss/core/album.dart';
 import 'package:tile_boss/src/rust/api/app.dart';
 import 'package:tile_boss/src/rust/api/image.dart';
 import 'package:tile_boss/src/rust/frb_generated.dart';
@@ -54,5 +55,32 @@ void main() {
     await tester.pumpWidget(const TileBossApp());
     expect(find.text('Open a photo to start'), findsOneWidget);
     expect(find.byKey(const Key('open-photo')), findsOneWidget);
+  });
+
+  test('resolves the reference album preset', () {
+    final preset = albumPresets().first;
+    final spread = resolveTemplate(template: preset);
+    expect(spread.slots, hasLength(10));
+    expect(spread.spine, isNotNull);
+    expect(spread.warnings, isEmpty);
+    final r = spread.slots.firstWhere((s) => s.id == 'R-c1-r1');
+    expect(r.orientation, PrintOrientation.landscape); // mirrored page
+  });
+
+  test('template JSON round-trips and validation errors surface', () {
+    final preset = albumPresets().first;
+    // Generated classes compare lists by identity, so compare serialised form.
+    final json = templateToJson(template: preset);
+    expect(templateToJson(template: templateFromJson(json: json)), json);
+
+    final broken = preset.copyWith(spineGapMm: -1);
+    expect(() => resolveTemplate(template: broken), throwsA(anything));
+  });
+
+  testWidgets('album tab shows resolved summary', (tester) async {
+    await tester.pumpWidget(const TileBossApp());
+    await tester.tap(find.text('Album'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('10 pockets'), findsOneWidget);
   });
 }
