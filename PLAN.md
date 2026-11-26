@@ -1,0 +1,158 @@
+# Tile Boss — Plan
+
+Cut one or more photos into separate print files that, placed in a slip-in
+photo album, read as one continuous picture across slots, gaps and the spine.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Output | Separate tile files per slot, sent to a photo lab |
+| Gap mode | **Window** (image continues "behind" gaps; pixels under gaps discarded) — Split kept as an option |
+| Platforms | Linux first, Android second, Windows/macOS later |
+| Photos | Multiple photos per spread, each spanning any group of slots |
+| Stack | Flutter UI + Rust core via flutter_rust_bridge v2 (cargokit) |
+
+## 1. Domain model
+
+The **spread** (two facing pages) is the unit of design, because an image may
+span the spine.
+
+### Key insight
+Only the **visible windows** matter for continuity. Page margins, album size,
+etc. are irrelevant — we need the position of every visible window in one
+spread coordinate system (mm), plus each slot's print size.
+
+```
+AlbumTemplate {
+  name
+  spine_gap_mm            // between adjacent windows of left & right page (wider)
+  left:  PageLayout
+  right: PageLayout | Mirror(left) | Same(left)
+}
+
+PageLayout {
+  columns: [Column]       // column-builder (covers most pocket albums)
+  column_gap_mm           // vertical strip between columns
+  row_gap_mm              // stitching between stacked pockets
+  v_align: top|center|bottom   // columns with different stack heights
+}
+
+Column { slots: [SlotSpec{ print: 10x15|15x10|13x18|..., orientation }] }
+
+Slot (resolved) {
+  id                      // e.g. L-c1-r2
+  window: Rect mm         // visible area in spread coords
+  print:  Size mm         // physical print (lab real size, e.g. 102x152)
+  insets: {t,r,b,l} mm    // print hidden under pocket edges/stitching
+  nudge:  {dx,dy} mm      // per-slot real-world correction
+}
+```
+
+Builder resolves columns → absolute `Slot` rects. A freeform editor can then
+nudge or add slots for albums that don't fit the column model.
+
+Example (the reference album): left page = col1: 2× portrait 10x15,
+col2: 3× landscape 15x10; right page = Mirror.
+
+### Compositions
+```
+Spread { template_ref, groups: [ImageGroup] }
+ImageGroup {
+  image: path
+  slot_ids: [..]          // which slots this photo covers (1..all)
+  transform: { scale, offset_mm, rotation }   // photo placed in spread mm space
+}
+Project { album_template, spreads: [Spread], export_settings }
+```
+Each slot belongs to at most one group; unassigned slots are left empty.
+
+## 2. Geometry (Rust, fully unit-tested)
+
+- Source image is placed in spread mm space via the group's transform.
+- **Window mode**: tile pixels = source region under `window ⊕ insets`
+  (the print rect). Hidden insets naturally contain the real neighbouring
+  pixels, so lab trimming / pocket overlap never shows a seam.
+- **Split mode**: windows are packed together without gaps, then mapped.
+- Effective DPI per group = source px / (group extent mm / 25.4);
+  warn < 200 DPI, error < 120 DPI.
+- Tests: lines crossing gaps/spine stay collinear; mirror symmetry;
+  stacked columns with different heights align per `v_align`.
+
+## 3. Rust core (`rust/tile_core`)
+
+| Module | Responsibility | Crates |
+|---|---|---|
+| `layout` | template model, column builder, mirror, validation, JSON (serde) | serde |
+| `geometry` | mm ↔ px mapping, window/split, DPI | glam |
+| `image` | decode, EXIF orientation, ICC passthrough, preview proxy | image, zune-jpeg, kamadak-exif, fast_image_resize |
+| `export` | crop + resample per slot, JPEG/PNG/TIFF with DPI metadata, parallel | rayon, jpeg-encoder |
+| `api` | FRB surface, opaque image handles, progress streams | flutter_rust_bridge |
+
+```rust
+fn open_image(path: String) -> Result<ImageHandle>;            // decode once, keep in Rust
+fn preview(h: &ImageHandle, max_side: u32) -> PreviewImage;     // ~2048px RGBA for Flutter
+fn resolve_template(t: AlbumTemplate) -> ResolvedSpread;        // slots in spread mm
+fn tile_mappings(s: &ResolvedSpread, g: &ImageGroup, mode: GapMode) -> Vec<TileMapping>;
+fn export_project(p: Project, out_dir: String, sink: StreamSink<Progress>) -> Result<ExportReport>;
+fn calibration_sheet(t: AlbumTemplate, out_dir: String) -> Result<Vec<String>>;
+```
+
+Flutter never touches full-res pixels; interactive pan/zoom is GPU-rendered
+from the preview proxy using the same mapping math (mirrored in Dart from
+`TileMapping`, or fetched on gesture end).
+
+## 4. Export (lab-oriented)
+
+```
+out/<project>/
+  10x15/  s01_L_c1_r1.jpg  s01_L_c1_r2.jpg  ...
+  15x10/  s01_L_c2_r1.jpg  ...
+  assembly/ s01.png        // spread map: which file goes in which pocket
+  report.json              // sizes, DPI, warnings
+```
+- Grouped by print size → easy lab ordering.
+- Lab presets with real mm (10x15 = 102×152, 13x18 = 127×178, …), DPI 300.
+- Optional per-file label in filename only (no marks on the photo).
+- **Calibration sheet**: exports one test tile set with a thin grid + diagonal
+  lines across the whole spread. Print cheaply, slot in, check alignment,
+  adjust gaps/insets/nudges.
+
+## 5. UI
+
+Style: pastel mesh gradient background, frosted-glass cards (BackdropFilter),
+24–28px radii, soft shadows, Onest/Manrope (Cyrillic), light + dark.
+
+Screens:
+1. **Home** — projects + album templates (glass cards).
+2. **Album template editor** — schematic spread; measurement form with diagram
+   (column gap, row gap, spine gap, pocket insets); column builder (add column,
+   add slot, toggle portrait/landscape); mirror toggle; per-slot nudge.
+3. **Spread editor** — canvas showing the spread with album-coloured gaps over
+   the photo(s); select slots → "assign photo"; pan/zoom/rotate per group;
+   DPI badge per group; spread navigator strip at bottom.
+4. **Export** — format, DPI, lab preset, progress, open folder / share.
+
+Desktop: side panel; phone: bottom sheet with tabs.
+
+## 6. Repo layout
+
+```
+tile_boss/
+  app/            Flutter (lib/core/theme, lib/features/{projects,template,editor,export})
+  rust/tile_core/ Rust crate
+  PLAN.md
+```
+State: Riverpod. Persistence: project + template JSON in app documents dir.
+
+## 7. Milestones
+
+1. **Skeleton (Linux)** — Flutter app, Rust crate, FRB bridge, open image → preview.
+2. **Template model** — column builder, mirror, spine gap, insets, JSON, tests.
+3. **Geometry + export** — window mapping, parallel export to folders, report,
+   calibration sheet. *(Usable end-to-end via a minimal UI here.)*
+4. **Spread editor** — canvas, slot assignment, multi-photo groups, transforms, DPI warnings.
+5. **Template editor UI** — measurement form, schematic, nudges, presets library.
+6. **Design pass** — gradient/glass theme, animations, dark mode.
+7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
+8. **Extras** — Split mode UI, freeform slots, HEIC, Windows/macOS.
