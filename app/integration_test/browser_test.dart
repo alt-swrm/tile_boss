@@ -9,6 +9,7 @@ import 'package:tile_boss/app.dart';
 import 'package:tile_boss/core/debug.dart';
 import 'package:tile_boss/core/file_dialogs.dart';
 import 'package:tile_boss/core/state.dart';
+import 'package:tile_boss/core/widgets/gradient_background.dart';
 
 import 'support.dart';
 
@@ -166,17 +167,16 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    bool drifting() =>
+        (tester.state(find.byType(GradientBackground)) as dynamic).drifting
+            as bool;
     expect(container.read(animateBackgroundProvider), isTrue);
-    expect(tester.binding.hasScheduledFrame, isTrue, reason: 'drifting');
+    expect(drifting(), isTrue);
 
     await tester.tap(find.byKey(const Key('animate-background')));
-    // Settles only when nothing animates any more (throws after 5 s).
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 5),
-    );
+    await tester.pumpAndSettle();
     expect(container.read(animateBackgroundProvider), isFalse);
+    expect(drifting(), isFalse);
     final file = File('${debugAppDataDir!.path}/settings.json');
     await pumpUntilTrue(
       tester,

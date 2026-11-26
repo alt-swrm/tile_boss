@@ -46,30 +46,52 @@ void main() {
   );
 
   testWidgets(
-    'mesh background drifts, but not when turned off, with reduced motion '
-    'or in tests',
+    'mesh background drifts at a low frame rate, but not when turned off, '
+    'with reduced motion or in tests',
     (tester) async {
+      bool drifting() =>
+          (tester.state(find.byType(GradientBackground)) as dynamic).drifting
+              as bool;
+      var paints = 0;
+      CustomPainter painter() => tester
+          .widget<CustomPaint>(find.byKey(const Key('mesh-background')))
+          .painter!;
+
       await tester.pumpWidget(bg());
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.hasRunningAnimations, isTrue);
+      expect(drifting(), isTrue);
+      painter().addListener(() => paints++);
+      // A second of drift repaints about updatesPerSecond times, not at the
+      // display refresh rate.
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(
+        paints,
+        inInclusiveRange(
+          GradientBackground.updatesPerSecond - 2,
+          GradientBackground.updatesPerSecond + 2,
+        ),
+      );
+      // Between drift updates nothing asks for a frame.
+      expect(tester.hasRunningAnimations, isFalse);
 
       // The Settings switch stops and restarts it in place.
       container.read(animateBackgroundProvider.notifier).set(false);
       await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
+      expect(drifting(), isFalse);
       container.read(animateBackgroundProvider.notifier).set(true);
       await tester.pump();
-      expect(tester.hasRunningAnimations, isTrue);
+      expect(drifting(), isTrue);
 
       await tester.pumpWidget(bg(reduceMotion: true));
       await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
+      expect(drifting(), isFalse);
 
       debugAnimateBackground = false;
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(bg());
       await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
+      expect(drifting(), isFalse);
     },
   );
 

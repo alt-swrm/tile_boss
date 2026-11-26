@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,9 @@ import '../theme/app_theme.dart';
 /// Full-screen pastel mesh: a base gradient with soft colour blobs drifting
 /// slowly. Still when turned off in Settings, when the system asks for
 /// reduced motion, and in tests.
+///
+/// Also the [BackdropGroup] for the glass cards above it, so they share one
+/// backdrop copy instead of each blurring its own.
 class GradientBackground extends ConsumerStatefulWidget {
   const GradientBackground({super.key, required this.child});
 
@@ -19,21 +23,24 @@ class GradientBackground extends ConsumerStatefulWidget {
   /// One full drift cycle.
   static const period = Duration(seconds: 48);
 
+  /// Drift updates per second. Each one makes Flutter render a whole frame
+  /// (re-blurring every glass card), so this is deliberately low: an
+  /// AnimationController would render at the display's refresh rate
+  /// (60–165 Hz), which kept GPUs busy at 100% (NVIDIA: ~95% and 4 GB).
+  static const updatesPerSecond = 12;
+
   @override
   ConsumerState<GradientBackground> createState() =>
       _GradientBackgroundState();
 }
 
-class _GradientBackgroundState extends ConsumerState<GradientBackground>
-    with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: GradientBackground.period,
-  );
+class _GradientBackgroundState extends ConsumerState<GradientBackground> {
+  final _phase = ValueNotifier<double>(0);
+  final _clock = Stopwatch();
 
-  /// The drift is slow, so repaint (and re-blur the glass above) only when
-  /// the phase moved visibly: ~12 times a second instead of every frame.
-  late final _phase = _Quantized(_controller, steps: 600);
+  /// Phase at the last stop, so the drift resumes where it stopped.
+  double _phaseOffset = 0;
+  Timer? _timer;
 
   @override
   void initState() {
@@ -47,23 +54,42 @@ class _GradientBackgroundState extends ConsumerState<GradientBackground>
     _sync();
   }
 
+  /// Whether the background is drifting (for tests).
+  @visibleForTesting
+  bool get drifting => _timer != null;
+
   /// Start or stop the drift; when stopped, the mesh keeps its current look.
   void _sync() {
     final animate =
         debugAnimateBackground &&
         ref.read(animateBackgroundProvider) &&
         !MediaQuery.of(context).disableAnimations;
-    if (animate && !_controller.isAnimating) {
-      _controller.repeat();
-    } else if (!animate && _controller.isAnimating) {
-      _controller.stop();
+    if (animate && _timer == null) {
+      _clock
+        ..reset()
+        ..start();
+      _timer = Timer.periodic(
+        Duration(microseconds: 1000000 ~/ GradientBackground.updatesPerSecond),
+        (_) => _phase.value = _currentPhase(),
+      );
+    } else if (!animate && _timer != null) {
+      _phaseOffset = _currentPhase();
+      _timer!.cancel();
+      _timer = null;
+      _clock.stop();
     }
   }
 
+  double _currentPhase() =>
+      (_phaseOffset +
+          _clock.elapsedMicroseconds /
+              GradientBackground.period.inMicroseconds) %
+      1.0;
+
   @override
   void dispose() {
+    _timer?.cancel();
     _phase.dispose();
-    _controller.dispose();
     super.dispose();
   }
 
@@ -84,41 +110,12 @@ class _GradientBackgroundState extends ConsumerState<GradientBackground>
             willChange: true,
           ),
         ),
-        widget.child,
+        BackdropGroup(child: widget.child),
       ],
     );
   }
 }
 
-/// Notifies only when the animation value crosses a step boundary.
-class _Quantized extends ChangeNotifier implements ValueListenable<double> {
-  _Quantized(this.source, {required this.steps}) {
-    source.addListener(_onTick);
-  }
-
-  final Animation<double> source;
-  final int steps;
-  double _value = 0;
-
-  @override
-  double get value => _value;
-
-  void _onTick() {
-    final v = (source.value * steps).floorToDouble() / steps;
-    if (v != _value) {
-      _value = v;
-      notifyListeners();
-    }
-  }
-
-  @override
-  void dispose() {
-    source.removeListener(_onTick);
-    super.dispose();
-  }
-}
-
-/// Paints the mesh for a phase in [0, 1).
 class MeshPainter extends CustomPainter {
   MeshPainter({required this.phase, required this.palette})
     : super(repaint: phase);
@@ -154,9 +151,13 @@ class MeshPainter extends CustomPainter {
         size.width * (0.5 + 0.5 * (cx + ax * math.sin(t * fx + i))),
         size.height * (0.5 + 0.5 * (cy + ay * math.cos(t * fy + i * 1.7))),
       );
-      canvas.drawCircle(
-        center,
-        r,
+      // Fill the whole canvas rather than the blob's circle: the gradient is
+      // transparent beyond `r` (clamped), so it looks the same, and Impeller
+      // (OpenGL ES) draws a full-coverage rect ~100× faster than a large
+      // circle or a partial rect with this shader (NVIDIA: 500 ms → 4 ms
+      // per frame, Intel: 11 → 3 ms).
+      canvas.drawRect(
+        rect,
         Paint()
           ..shader = RadialGradient(
             colors: [color.withValues(alpha: 0.85), color.withValues(alpha: 0)],

@@ -35,7 +35,9 @@ class GlassCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: shape,
-        child: BackdropFilter(
+        // Shares the backdrop with the other cards on the page (see
+        // GradientBackground's BackdropGroup): one blur pass, not one each.
+        child: BackdropFilter.grouped(
           filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
           child: CustomPaint(
             foregroundPainter: _EdgePainter(radius: radius, dark: dark),
