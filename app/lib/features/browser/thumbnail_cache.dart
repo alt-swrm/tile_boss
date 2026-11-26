@@ -113,6 +113,15 @@ class ThumbnailCache {
   /// Why the last thumbnail of [path] failed, if it did.
   Object? errorFor(String path) => _errors[path];
 
+  /// Drop every cached thumbnail (used by the GPU stress test to force
+  /// fresh texture uploads).
+  void clear() {
+    for (final img in _images.values) {
+      img.dispose();
+    }
+    _images.clear();
+  }
+
   int get length => _images.length;
 
   void dispose() {

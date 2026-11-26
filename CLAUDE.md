@@ -28,6 +28,15 @@ Design and milestones: `PLAN.md`.
 - Pure-Dart logic (e.g. `lib/core/viewport.dart` placement maths) has unit
   tests in `app/test/` that run without Rust.
 
+## Processes
+
+- Never stop Tile Boss processes by name (`pkill -f .../tile_boss`): the user
+  often has their own `flutter run` instance of the same debug bundle. Only
+  kill PIDs you started (or their process tree).
+- `tool/gpu_stress.sh` reproduces the Linux GPU freeze on the real display and
+  compares workarounds (default / nothread / skia / nvidia); it refuses to run
+  while another debug instance is running.
+
 ## Codegen
 
 After changing `rust/tile_core/src/api/**` or types they expose, run
