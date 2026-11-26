@@ -3,12 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:tile_boss/app.dart';
 import 'package:tile_boss/core/album.dart';
 import 'package:tile_boss/src/rust/api/app.dart';
 import 'package:tile_boss/src/rust/api/image.dart';
-import 'package:tile_boss/src/rust/frb_generated.dart';
+
+import 'support.dart';
 
 /// Render a solid-colour PNG of the given size to a temp file.
 Future<String> writeTestPng(int width, int height) async {
@@ -27,8 +27,7 @@ Future<String> writeTestPng(int width, int height) async {
 }
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() async => await RustLib.init());
+  setUpIntegration();
 
   test('bridge is alive', () {
     expect(coreVersion(), isNotEmpty);
@@ -78,9 +77,15 @@ void main() {
   });
 
   testWidgets('album tab shows resolved summary', (tester) async {
-    await tester.pumpWidget(const TileBossApp());
+    await tester.binding.setSurfaceSize(const Size(1400, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const root = Key('root');
+    await tester.pumpWidget(
+      const RepaintBoundary(key: root, child: TileBossApp()),
+    );
     await tester.tap(find.text('Album'));
     await tester.pumpAndSettle();
     expect(find.textContaining('10 pockets'), findsOneWidget);
+    await maybeScreenshot(tester, root, 'album_tab');
   });
 }

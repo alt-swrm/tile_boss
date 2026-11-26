@@ -1,0 +1,24 @@
+# Tile Boss
+
+Flutter app (`app/`) + Rust core (`rust/tile_core/`) via flutter_rust_bridge.
+Design and milestones: `PLAN.md`.
+
+## Testing
+
+- Run everything with `tool/test_all.sh` (Rust tests, clippy `-D warnings`,
+  rustfmt, flutter analyze, Linux integration tests).
+- Linux integration tests must run off screen: the script wraps them in
+  `env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run -a -s "-screen 0 1920x1080x24"`.
+  Never run `flutter test integration_test -d linux` bare (it pops up windows);
+  use the script, or that same prefix for a one-off run. `TB_SHOW=1` shows windows.
+- Integration test files are combined into one generated entry
+  (`integration_test/all_files.g.dart`); every file must call
+  `setUpIntegration()` from `integration_test/support.dart` (idempotent Rust init).
+- Screenshots for visual checks: `TB_SCREENSHOT_DIR=<dir> tool/test_all.sh` with
+  tests calling `maybeScreenshot(tester, key, name)`.
+
+## Codegen
+
+After changing `rust/tile_core/src/api/**` or types they expose, run
+`flutter_rust_bridge_codegen generate` in `app/`. Avoid Rust type names that
+clash with Flutter/dart:ui (`Rect`, `Column`, `Orientation`, `Image`, `Size`...).
