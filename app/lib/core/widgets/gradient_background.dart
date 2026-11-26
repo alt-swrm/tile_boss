@@ -2,13 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../debug.dart';
+import '../settings.dart';
 import '../theme/app_theme.dart';
 
 /// Full-screen pastel mesh: a base gradient with soft colour blobs drifting
-/// slowly. Still when animations are disabled (accessibility setting, tests).
-class GradientBackground extends StatefulWidget {
+/// slowly. Still when turned off in Settings, when the system asks for
+/// reduced motion, and in tests.
+class GradientBackground extends ConsumerStatefulWidget {
   const GradientBackground({super.key, required this.child});
 
   final Widget child;
@@ -17,10 +20,11 @@ class GradientBackground extends StatefulWidget {
   static const period = Duration(seconds: 48);
 
   @override
-  State<GradientBackground> createState() => _GradientBackgroundState();
+  ConsumerState<GradientBackground> createState() =>
+      _GradientBackgroundState();
 }
 
-class _GradientBackgroundState extends State<GradientBackground>
+class _GradientBackgroundState extends ConsumerState<GradientBackground>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
@@ -32,10 +36,23 @@ class _GradientBackgroundState extends State<GradientBackground>
   late final _phase = _Quantized(_controller, steps: 600);
 
   @override
+  void initState() {
+    super.initState();
+    ref.listenManual(animateBackgroundProvider, (_, _) => _sync());
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _sync();
+  }
+
+  /// Start or stop the drift; when stopped, the mesh keeps its current look.
+  void _sync() {
     final animate =
-        debugAnimateBackground && !MediaQuery.of(context).disableAnimations;
+        debugAnimateBackground &&
+        ref.read(animateBackgroundProvider) &&
+        !MediaQuery.of(context).disableAnimations;
     if (animate && !_controller.isAnimating) {
       _controller.repeat();
     } else if (!animate && _controller.isAnimating) {

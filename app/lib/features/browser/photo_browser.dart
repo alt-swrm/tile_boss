@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/album.dart';
+import '../../core/file_dialogs.dart';
 import '../../core/state.dart';
 import '../../src/rust/api/browse.dart';
 import '../../src/rust/browse.dart';
@@ -71,6 +72,10 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
         showHidden: ref.read(pickerSettingsProvider).showHidden,
       );
       if (!mounted) return;
+      // Reopen here next time (also after Cancel, and in later runs).
+      ref
+          .read(lastDirsProvider.notifier)
+          .remember(DialogKind.photos, listing.path, isDirectory: true);
       setState(() {
         _listing = listing;
         _selected.clear();

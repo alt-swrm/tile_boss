@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -57,14 +58,23 @@ abstract class PersistedNotifier<T> extends Notifier<T> {
   Object? encode(T value);
 
   bool _changed = false;
+  final _loaded = Completer<void>();
+
+  /// Completes once the saved value has been applied (or found missing).
+  /// Await it before reading [state] for something that must reflect what
+  /// was saved in an earlier run, e.g. the folder a dialog opens in.
+  Future<void> get loaded => _loaded.future;
 
   @override
   T build() {
     ref.read(settingsStoreProvider).read().then((data) {
-      if (_changed || !data.containsKey(key) || !ref.mounted) return;
       try {
+        if (_changed || !data.containsKey(key) || !ref.mounted) return;
         state = decode(data[key]);
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        if (!_loaded.isCompleted) _loaded.complete();
+      }
     });
     return fallback;
   }
@@ -94,6 +104,24 @@ class ThemeModeNotifier extends PersistedNotifier<ThemeMode> {
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
+
+/// Whether the background gradient drifts (it stays still when off, and
+/// always when the system asks for reduced motion).
+class AnimateBackgroundNotifier extends PersistedNotifier<bool> {
+  @override
+  String get key => 'animateBackground';
+  @override
+  bool get fallback => true;
+  @override
+  bool decode(Object? json) => json as bool;
+  @override
+  Object? encode(bool value) => value;
+}
+
+final animateBackgroundProvider =
+    NotifierProvider<AnimateBackgroundNotifier, bool>(
+      AnimateBackgroundNotifier.new,
+    );
 
 enum ThumbSize {
   small(120),

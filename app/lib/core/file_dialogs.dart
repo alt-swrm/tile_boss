@@ -26,7 +26,15 @@ class LastDirsNotifier extends PersistedNotifier<Map<String, String>> {
   @override
   Object? encode(Map<String, String> value) => value;
 
-  /// The remembered folder for [kind], if it still exists.
+  /// The remembered folder for [kind], if it still exists, once the folders
+  /// saved in earlier runs are loaded (right after start they are not yet).
+  Future<String?> dirOf(DialogKind kind) async {
+    await loaded;
+    return of(kind);
+  }
+
+  /// The remembered folder for [kind], if it still exists. May miss folders
+  /// from earlier runs right after start: dialogs use [dirOf].
   String? of(DialogKind kind) {
     final dir = state[kind.name];
     return dir != null && Directory(dir).existsSync() ? dir : null;
@@ -74,10 +82,11 @@ abstract final class FileDialogs {
     String? place(String kind) =>
         places.where((p) => p.kind == kind).firstOrNull?.path;
     final start =
-        dirs.of(DialogKind.photos) ??
+        await dirs.dirOf(DialogKind.photos) ??
         place('pictures') ??
         place('home') ??
         Directory.current.path;
+    if (!context.mounted) return const [];
     final picked = await PhotoBrowser.show(
       context,
       initialDir: start,
@@ -96,7 +105,7 @@ abstract final class FileDialogs {
     final dirs = ref.read(lastDirsProvider.notifier);
     final files = await fs.openFiles(
       acceptedTypeGroups: types,
-      initialDirectory: dirs.of(kind),
+      initialDirectory: await dirs.dirOf(kind),
     );
     if (files.isNotEmpty) dirs.remember(kind, files.first.path);
     return files;
@@ -110,7 +119,7 @@ abstract final class FileDialogs {
     final dirs = ref.read(lastDirsProvider.notifier);
     final file = await fs.openFile(
       acceptedTypeGroups: types,
-      initialDirectory: dirs.of(kind),
+      initialDirectory: await dirs.dirOf(kind),
     );
     if (file != null) dirs.remember(kind, file.path);
     return file;
@@ -125,7 +134,7 @@ abstract final class FileDialogs {
     final dirs = ref.read(lastDirsProvider.notifier);
     final loc = await fs.getSaveLocation(
       acceptedTypeGroups: types,
-      initialDirectory: dirs.of(kind),
+      initialDirectory: await dirs.dirOf(kind),
       suggestedName: suggestedName,
     );
     if (loc != null) dirs.remember(kind, loc.path);
@@ -144,7 +153,7 @@ abstract final class FileDialogs {
     final initial =
         current != null && current.isNotEmpty && Directory(current).existsSync()
         ? current
-        : dirs.of(kind);
+        : await dirs.dirOf(kind);
     final dir = await fs.getDirectoryPath(
       initialDirectory: initial,
       confirmButtonText: confirmButtonText,

@@ -73,6 +73,18 @@ class SettingsPage extends ConsumerWidget {
                           ref.read(themeModeProvider.notifier).set(s.first),
                     ),
                   ),
+                  row(
+                    'Animated background',
+                    'Slowly drifting colours behind the app (always still '
+                        'when the system asks for reduced motion)',
+                    Switch(
+                      key: const Key('animate-background'),
+                      value: ref.watch(animateBackgroundProvider),
+                      onChanged: ref
+                          .read(animateBackgroundProvider.notifier)
+                          .set,
+                    ),
+                  ),
                 ],
               ),
             ),

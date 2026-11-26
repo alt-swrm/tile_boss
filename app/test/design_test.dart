@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tile_boss/core/debug.dart';
+import 'package:tile_boss/core/settings.dart';
 import 'package:tile_boss/core/theme/app_theme.dart';
 import 'package:tile_boss/core/widgets/fade_indexed_stack.dart';
 import 'package:tile_boss/core/widgets/gradient_background.dart';
@@ -27,18 +29,36 @@ class _CounterState extends State<_Counter> {
 void main() {
   tearDown(() => debugAnimateBackground = true);
 
-  Widget bg({bool reduceMotion = false}) => MaterialApp(
-    home: MediaQuery(
-      data: MediaQueryData(disableAnimations: reduceMotion),
-      child: const GradientBackground(child: SizedBox.expand()),
+  // Saved settings are not readable here (no app data dir in unit tests),
+  // so every setting starts at its default.
+  late ProviderContainer container;
+  setUp(() => container = ProviderContainer());
+  tearDown(() => container.dispose());
+
+  Widget bg({bool reduceMotion = false}) => UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: const GradientBackground(child: SizedBox.expand()),
+      ),
     ),
   );
 
   testWidgets(
-    'mesh background drifts, but not with reduced motion or in tests',
+    'mesh background drifts, but not when turned off, with reduced motion '
+    'or in tests',
     (tester) async {
       await tester.pumpWidget(bg());
       await tester.pump(const Duration(seconds: 1));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      // The Settings switch stops and restarts it in place.
+      container.read(animateBackgroundProvider.notifier).set(false);
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+      container.read(animateBackgroundProvider.notifier).set(true);
+      await tester.pump();
       expect(tester.hasRunningAnimations, isTrue);
 
       await tester.pumpWidget(bg(reduceMotion: true));

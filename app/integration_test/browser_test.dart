@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -152,6 +153,84 @@ void main() {
     );
   });
 
+  testWidgets('settings page: background animation can be turned off', (
+    tester,
+  ) async {
+    // Tests normally keep the background still; let it drift here.
+    debugAnimateBackground = true;
+    addTearDown(() => debugAnimateBackground = false);
+    const root = Key('root');
+    final container = await pumpApp(tester, root);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('settings')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(container.read(animateBackgroundProvider), isTrue);
+    expect(tester.binding.hasScheduledFrame, isTrue, reason: 'drifting');
+
+    await tester.tap(find.byKey(const Key('animate-background')));
+    // Settles only when nothing animates any more (throws after 5 s).
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 5),
+    );
+    expect(container.read(animateBackgroundProvider), isFalse);
+    final file = File('${debugAppDataDir!.path}/settings.json');
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains('"animateBackground": false'),
+    );
+
+    container.read(animateBackgroundProvider.notifier).set(true);
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains('"animateBackground": true'),
+    );
+  });
+
+  testWidgets('browser reopens the last folder in a new run, also after '
+      'Cancel', (tester) async {
+    final dir = (await tester.runAsync(
+      () => createTempDir('tile_boss_last_dir'),
+    ))!;
+    final album = Directory('${dir.path}/album')..createSync();
+    await tester.runAsync(
+      () => writeTestPng(300, 200, path: '${album.path}/x.png'),
+    );
+    // Saved by an earlier run: only in settings.json, not in any provider.
+    final file = File('${debugAppDataDir!.path}/settings.json');
+    final data = file.existsSync()
+        ? (jsonDecode(file.readAsStringSync()) as Map).cast<String, dynamic>()
+        : <String, dynamic>{};
+    data['lastDirs'] = {'photos': dir.path};
+    file.writeAsStringSync(jsonEncode(data));
+
+    const root = Key('root');
+    await pumpApp(tester, root);
+    // Straight away, before the saved settings could have loaded.
+    await tester.tap(find.byKey(const Key('open-photo')));
+    await pumpUntil(tester, find.byKey(const Key('folder:album')));
+
+    // Go into album/ and cancel: the next run starts there.
+    await tester.tap(find.byKey(const Key('folder:album')));
+    await pumpUntil(tester, find.byKey(const Key('thumb:x.png')));
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains(album.path),
+    );
+
+    await tester.pumpWidget(const SizedBox()); // app closed
+    await pumpApp(tester, root); // a new run: fresh providers
+    await tester.tap(find.byKey(const Key('open-photo')));
+    await pumpUntil(tester, find.byKey(const Key('thumb:x.png')));
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('undecodable photo shows an error whose report can be copied', (
     tester,
   ) async {
@@ -223,13 +302,10 @@ void main() {
   testWidgets('HEIC photo: thumbnail, size and open', (tester) async {
     const root = Key('root');
     final container = await pumpApp(tester, root);
-    final dir = (await tester.runAsync(
-      () => createTempDir('tile_boss_heic'),
-    ))!;
+    final dir = (await tester.runAsync(() => createTempDir('tile_boss_heic')))!;
     // 192×128, left half red, right half blue (written by heifer's encoder).
-    File(
-      'integration_test/fixtures/two_tone.heic',
-    ).copySync('${dir.path}/IMG_0001.HEIC');
+    File('integration_test/fixtures/two_tone.heic')
+        .copySync('${dir.path}/IMG_0001.HEIC');
     container.read(pickerSettingsProvider.notifier).set(const PickerSettings());
     container
         .read(lastDirsProvider.notifier)
