@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:tile_boss/core/debug.dart';
 import 'package:tile_boss/src/rust/frb_generated.dart';
 
 bool _rustReady = false;
@@ -21,7 +22,11 @@ Future<Directory> createTempDir(String prefix) async {
 /// run in one app via tool/test_all.sh).
 void setUpIntegration() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // A never-ending background animation would hang pumpAndSettle, and tests
+  // must not read or write the user's real settings and templates.
+  debugAnimateBackground = false;
   setUpAll(() async {
+    debugAppDataDir ??= await createTempDir('tile_boss_appdata');
     if (_rustReady) return;
     await RustLib.init();
     _rustReady = true;
@@ -31,6 +36,7 @@ void setUpIntegration() {
       if (d.existsSync()) await d.delete(recursive: true);
     }
     _tempDirs.clear();
+    debugAppDataDir = null;
   });
 }
 
@@ -104,4 +110,21 @@ Future<void> pumpUntil(
     if (finder.evaluate().isNotEmpty) return;
   }
   throw TestFailure('timed out waiting for $finder');
+}
+
+/// Like [pumpUntil] for an arbitrary condition (e.g. a file written).
+Future<void> pumpUntilTrue(
+  WidgetTester tester,
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 15),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    if (condition()) return;
+  }
+  throw TestFailure('timed out waiting for condition');
 }

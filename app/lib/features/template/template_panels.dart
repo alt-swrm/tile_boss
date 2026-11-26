@@ -562,7 +562,7 @@ class MmSliderField extends ConsumerWidget {
             onChangeEnd: (_) => project.endGesture(),
           ),
         ),
-        MmField(value: value, max: 200, width: 80, onChanged: onChanged),
+        MmField(value: value, max: 200, width: 92, onChanged: onChanged),
       ],
     );
   }

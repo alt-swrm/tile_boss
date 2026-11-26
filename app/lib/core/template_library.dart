@@ -2,19 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'album.dart';
-
-/// Where saved templates live (overridden in tests).
-final templateStoreDirProvider = FutureProvider<Directory>(
-  (ref) => getApplicationSupportDirectory(),
-);
+import 'settings.dart';
 
 /// User-saved album templates, persisted as `templates.json`.
 class TemplateLibrary extends AsyncNotifier<List<AlbumTemplate>> {
   Future<File> _file() async => File(
-    '${(await ref.read(templateStoreDirProvider.future)).path}/templates.json',
+    '${(await ref.read(appDataDirProvider.future)).path}/templates.json',
   );
 
   @override

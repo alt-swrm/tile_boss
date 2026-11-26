@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Frosted-glass surface: blurred backdrop, translucent fill, hairline border.
+/// Frosted-glass surface: blurred backdrop, soft diagonal fill and a light
+/// edge highlight that fades from the top-left corner.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -26,30 +27,70 @@ class GlassCard extends StatelessWidget {
         borderRadius: shape,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.25 : 0.08),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
+            color: Colors.black.withValues(alpha: dark ? 0.30 : 0.07),
+            blurRadius: 36,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
       child: ClipRRect(
         borderRadius: shape,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: shape,
-              color: (dark ? Colors.black : Colors.white).withValues(
-                alpha: dark ? 0.30 : 0.55,
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: CustomPaint(
+            foregroundPainter: _EdgePainter(radius: radius, dark: dark),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: shape,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? [
+                          Colors.white.withValues(alpha: 0.10),
+                          Colors.white.withValues(alpha: 0.04),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.72),
+                          Colors.white.withValues(alpha: 0.46),
+                        ],
+                ),
               ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.12 : 0.6),
-              ),
+              child: Padding(padding: padding, child: child),
             ),
-            child: Padding(padding: padding, child: child),
           ),
         ),
       ),
     );
   }
+}
+
+class _EdgePainter extends CustomPainter {
+  _EdgePainter({required this.radius, required this.dark});
+
+  final double radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(0.5);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: dark ? 0.28 : 0.95),
+            Colors.white.withValues(alpha: dark ? 0.04 : 0.25),
+          ],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EdgePainter old) =>
+      old.dark != dark || old.radius != radius;
 }

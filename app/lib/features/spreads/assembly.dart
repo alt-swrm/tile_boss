@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../core/album.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/rust_image.dart';
 
 /// Resolution of assembled previews and saved maps.
@@ -112,6 +113,7 @@ void paintAssemblyLabels(Canvas canvas, AssembledSpread a, double scale) {
       text: TextSpan(
         text: name,
         style: TextStyle(
+          fontFamily: AppTheme.fontFamily,
           color: Colors.white,
           fontSize: (3.5 * k).clamp(9.0, 28.0),
         ),

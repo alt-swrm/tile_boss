@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/album.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/state.dart';
 import '../../core/viewport.dart';
 
@@ -209,7 +210,12 @@ class SpreadPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(color: colors.label, fontSize: fontSize, height: 1.2),
+        style: TextStyle(
+          fontFamily: AppTheme.fontFamily,
+          color: colors.label,
+          fontSize: fontSize,
+          height: 1.2,
+        ),
       ),
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,

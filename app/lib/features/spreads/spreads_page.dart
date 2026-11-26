@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/album.dart';
 import '../../core/state.dart';
+import '../../core/widgets/appear.dart';
 import '../../core/widgets/glass_card.dart';
 import 'export_panel.dart';
 import 'panels.dart';
@@ -71,10 +72,9 @@ class SpreadsPage extends ConsumerWidget {
 
     final panels = [
       if (spread != null) SelectionPanel(spread: spread),
-      if (activeGroup != null) ...[
-        const SizedBox(height: 12),
-        GroupPanel(group: activeGroup),
-      ],
+      Appear(
+        child: activeGroup == null ? null : GroupPanel(group: activeGroup),
+      ),
       const SizedBox(height: 12),
       const ExportPanel(),
     ];

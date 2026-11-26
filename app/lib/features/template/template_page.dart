@@ -5,6 +5,7 @@ import '../../core/album.dart';
 import '../../core/state.dart';
 import '../../core/template_edit.dart';
 import '../../core/viewport.dart';
+import '../../core/widgets/appear.dart';
 import '../../core/widgets/glass_card.dart';
 import '../spreads/spread_canvas.dart';
 import 'template_panels.dart';
@@ -112,13 +113,14 @@ class _TemplatePageState extends ConsumerState<TemplatePage> {
       ),
       const SizedBox(height: 12),
       MeasurementsCard(editPage: editPage),
-      if (selected != null) ...[
-        const SizedBox(height: 12),
-        PocketCard(
-          slotId: selected,
-          onClose: () => setState(() => _selected = null),
-        ),
-      ],
+      Appear(
+        child: selected == null
+            ? null
+            : PocketCard(
+                slotId: selected,
+                onClose: () => setState(() => _selected = null),
+              ),
+      ),
     ];
 
     return LayoutBuilder(

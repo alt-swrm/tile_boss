@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../src/rust/api/image.dart';
 import 'album.dart';
 import 'rust_image.dart';
+import 'settings.dart';
 
 export 'project.dart';
+export 'settings.dart';
 
 /// Longest side of the on-screen preview decoded from a source photo.
 const previewMaxSide = 2048;
@@ -114,11 +116,34 @@ final photoLibraryProvider = NotifierProvider<PhotoLibrary, PhotoLibraryState>(
   PhotoLibrary.new,
 );
 
-class ExportSettingsNotifier extends Notifier<ExportSettings> {
+/// Export settings, remembered between sessions.
+class ExportSettingsNotifier extends PersistedNotifier<ExportSettings> {
   @override
-  ExportSettings build() => defaultExportSettings(outDir: '');
+  String get key => 'export';
+  @override
+  ExportSettings get fallback => defaultExportSettings(outDir: '');
+  @override
+  ExportSettings decode(Object? json) {
+    final m = (json as Map).cast<String, dynamic>();
+    return fallback.copyWith(
+      outDir: m['outDir'] as String?,
+      dpi: m['dpi'] as int?,
+      format: m['format'] == null
+          ? null
+          : OutputFormat.values.byName(m['format'] as String),
+      jpegQuality: m['jpegQuality'] as int?,
+      filePrefix: m['filePrefix'] as String?,
+    );
+  }
 
-  void set(ExportSettings s) => state = s;
+  @override
+  Object? encode(ExportSettings s) => {
+    'outDir': s.outDir,
+    'dpi': s.dpi,
+    'format': s.format.name,
+    'jpegQuality': s.jpegQuality,
+    'filePrefix': s.filePrefix,
+  };
 }
 
 final exportSettingsProvider =

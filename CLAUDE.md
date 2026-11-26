@@ -21,6 +21,10 @@ Design and milestones: `PLAN.md`.
   initialised in `setUpAll`. Use `late final` or compute inside tests.
 - `pumpAndSettle` hangs (10 min) while any indeterminate progress indicator is
   on screen; use `pumpUntil` from `support.dart` while work is running.
+- `setUpIntegration()` sets the hooks in `lib/core/debug.dart`: no background
+  animation (it would hang `pumpAndSettle`) and a temp app-data dir, so tests
+  never touch the user's real settings/templates. Keep it that way for new
+  persisted state (use `appDataDirProvider`).
 - Pure-Dart logic (e.g. `lib/core/viewport.dart` placement maths) has unit
   tests in `app/test/` that run without Rust.
 

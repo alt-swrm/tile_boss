@@ -53,7 +53,7 @@ void main() {
       () => createTempDir('tile_boss_templates'),
     ))!;
     final container = ProviderContainer(
-      overrides: [templateStoreDirProvider.overrideWith((ref) async => store)],
+      overrides: [appDataDirProvider.overrideWith((ref) async => store)],
     );
     addTearDown(container.dispose);
     const root = Key('root');
@@ -131,7 +131,7 @@ void main() {
       contains('My album'),
     );
     final fresh = ProviderContainer(
-      overrides: [templateStoreDirProvider.overrideWith((ref) async => store)],
+      overrides: [appDataDirProvider.overrideWith((ref) async => store)],
     );
     addTearDown(fresh.dispose);
     final saved = (await tester.runAsync(

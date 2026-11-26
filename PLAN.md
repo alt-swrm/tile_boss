@@ -168,6 +168,10 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
    (custom edited separately), slider + exact mm fields, per-side hidden edge,
    per-pocket hidden-edge override and nudges, template library (saved in app
    support dir) with import/export.
-6. **Design pass** — gradient/glass theme, animations, dark mode.
+6. ✅ **Design pass** — bundled Onest (static weights), drifting pastel mesh
+   background (throttled repaint, still with reduced motion), refined glass,
+   full Material theme for light/dark, theme toggle (system/light/dark),
+   persisted settings (theme, export), adaptive rail/bottom bar, fading tab
+   switches, animated panels, tile logo, window title.
 7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
 8. **Extras** — Split mode UI, freeform slots, HEIC, Windows/macOS.

@@ -1,55 +1,154 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../debug.dart';
 import '../theme/app_theme.dart';
 
-/// Full-screen pastel gradient with two soft colour blobs for a mesh feel.
-class GradientBackground extends StatelessWidget {
+/// Full-screen pastel mesh: a base gradient with soft colour blobs drifting
+/// slowly. Still when animations are disabled (accessibility setting, tests).
+class GradientBackground extends StatefulWidget {
   const GradientBackground({super.key, required this.child});
 
   final Widget child;
 
+  /// One full drift cycle.
+  static const period = Duration(seconds: 48);
+
+  @override
+  State<GradientBackground> createState() => _GradientBackgroundState();
+}
+
+class _GradientBackgroundState extends State<GradientBackground>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: GradientBackground.period,
+  );
+
+  /// The drift is slow, so repaint (and re-blur the glass above) only when
+  /// the phase moved visibly: ~12 times a second instead of every frame.
+  late final _phase = _Quantized(_controller, steps: 600);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animate =
+        debugAnimateBackground && !MediaQuery.of(context).disableAnimations;
+    if (animate && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!animate && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _phase.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final c = dark ? AppTheme.darkGradient : AppTheme.lightGradient;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [c[0], c[1], c[2]],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(
+            key: const Key('mesh-background'),
+            painter: MeshPainter(
+              phase: _phase,
+              palette: dark ? AppTheme.darkMesh : AppTheme.lightMesh,
+            ),
+            isComplex: true,
+            willChange: true,
+          ),
         ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _Blob(color: c[3], alignment: const Alignment(0.9, -0.8)),
-          _Blob(color: c[0], alignment: const Alignment(-0.9, 0.9)),
-          child,
-        ],
-      ),
+        widget.child,
+      ],
     );
   }
 }
 
-class _Blob extends StatelessWidget {
-  const _Blob({required this.color, required this.alignment});
+/// Notifies only when the animation value crosses a step boundary.
+class _Quantized extends ChangeNotifier implements ValueListenable<double> {
+  _Quantized(this.source, {required this.steps}) {
+    source.addListener(_onTick);
+  }
 
-  final Color color;
-  final Alignment alignment;
+  final Animation<double> source;
+  final int steps;
+  double _value = 0;
 
   @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: alignment,
-            radius: 0.9,
-            colors: [color.withValues(alpha: 0.85), color.withValues(alpha: 0)],
-          ),
-        ),
-      ),
-    );
+  double get value => _value;
+
+  void _onTick() {
+    final v = (source.value * steps).floorToDouble() / steps;
+    if (v != _value) {
+      _value = v;
+      notifyListeners();
+    }
   }
+
+  @override
+  void dispose() {
+    source.removeListener(_onTick);
+    super.dispose();
+  }
+}
+
+/// Paints the mesh for a phase in [0, 1).
+class MeshPainter extends CustomPainter {
+  MeshPainter({required this.phase, required this.palette})
+    : super(repaint: phase);
+
+  final ValueListenable<double> phase;
+  final MeshPalette palette;
+
+  // Each blob drifts on its own Lissajous path (centre, amplitude, speeds).
+  static const _paths = [
+    (0.85, -0.75, 0.25, 0.20, 1, 2),
+    (-0.85, 0.80, 0.30, 0.18, 2, 1),
+    (0.10, 0.10, 0.45, 0.35, 1, 1),
+    (-0.60, -0.70, 0.25, 0.30, 3, 2),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: palette.base,
+        ).createShader(rect),
+    );
+    final t = phase.value * 2 * math.pi;
+    final r = size.longestSide * 0.55;
+    for (final (i, (cx, cy, ax, ay, fx, fy)) in _paths.indexed) {
+      final color = palette.blobs[i % palette.blobs.length];
+      final center = Offset(
+        size.width * (0.5 + 0.5 * (cx + ax * math.sin(t * fx + i))),
+        size.height * (0.5 + 0.5 * (cy + ay * math.cos(t * fy + i * 1.7))),
+      );
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [color.withValues(alpha: 0.85), color.withValues(alpha: 0)],
+          ).createShader(Rect.fromCircle(center: center, radius: r)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(MeshPainter old) =>
+      old.palette != palette || old.phase != phase;
 }
