@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/album.dart';
 import '../../core/state.dart';
 import '../../core/widgets/glass_card.dart';
-import 'spread_schematic.dart';
+import '../spreads/spread_canvas.dart';
 
 /// Pick a preset album and tune its measurements live.
 class TemplatePage extends ConsumerStatefulWidget {
@@ -19,7 +19,8 @@ class _TemplatePageState extends ConsumerState<TemplatePage> {
 
   AlbumTemplate get _template => ref.read(templateProvider);
 
-  void _update(AlbumTemplate t) => ref.read(templateProvider.notifier).set(t);
+  void _update(AlbumTemplate t) =>
+      ref.read(projectProvider.notifier).setTemplate(t);
 
   void _updatePage(PageLayout p) => _update(_template.copyWith(left: p));
 
@@ -48,7 +49,7 @@ class _TemplatePageState extends ConsumerState<TemplatePage> {
           const SizedBox(height: 12),
           Expanded(
             child: spread != null
-                ? SpreadSchematic(spread: spread)
+                ? SpreadCanvas(spread: spread)
                 : Center(child: Text(error ?? '')),
           ),
           for (final w in spread?.warnings ?? const <String>[])
@@ -201,7 +202,8 @@ class _Controls extends StatelessWidget {
   }
 }
 
-class _MmSlider extends StatelessWidget {
+/// Millimetre slider; one drag is one undo step.
+class _MmSlider extends ConsumerWidget {
   const _MmSlider({
     required this.label,
     required this.value,
@@ -215,7 +217,8 @@ class _MmSlider extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final project = ref.read(projectProvider.notifier);
     return Row(
       children: [
         SizedBox(width: 96, child: Text(label)),
@@ -224,7 +227,9 @@ class _MmSlider extends StatelessWidget {
             value: value.clamp(0, max),
             max: max,
             divisions: (max * 2).round(), // 0.5 mm steps
+            onChangeStart: (_) => project.beginGesture(),
             onChanged: onChanged,
+            onChangeEnd: (_) => project.endGesture(),
           ),
         ),
         SizedBox(

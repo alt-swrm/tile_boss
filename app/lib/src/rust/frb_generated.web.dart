@@ -16,6 +16,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'export.dart';
+import 'export/assemble.dart';
 import 'frb_generated.dart';
 import 'geometry.dart';
 import 'layout/model.dart';
@@ -68,6 +69,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlbumTemplate dco_decode_album_template(dynamic raw);
 
   @protected
+  AssemblyTile dco_decode_assembly_tile(dynamic raw);
+
+  @protected
   AlbumTemplate dco_decode_box_autoadd_album_template(dynamic raw);
 
   @protected
@@ -87,6 +91,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Placement dco_decode_box_autoadd_placement(dynamic raw);
+
+  @protected
+  Project dco_decode_box_autoadd_project(dynamic raw);
 
   @protected
   RectMm dco_decode_box_autoadd_rect_mm(dynamic raw);
@@ -113,6 +120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GapMode dco_decode_gap_mode(dynamic raw);
 
   @protected
+  GroupInspection dco_decode_group_inspection(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -126,6 +136,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AlbumTemplate> dco_decode_list_album_template(dynamic raw);
+
+  @protected
+  List<AssemblyTile> dco_decode_list_assembly_tile(dynamic raw);
 
   @protected
   List<ExportedFile> dco_decode_list_exported_file(dynamic raw);
@@ -150,6 +163,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SlotSpec> dco_decode_list_slot_spec(dynamic raw);
+
+  @protected
+  List<SpreadPlan> dco_decode_list_spread_plan(dynamic raw);
 
   @protected
   List<TileMapping> dco_decode_list_tile_mapping(dynamic raw);
@@ -194,6 +210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PrintSize dco_decode_print_size(dynamic raw);
 
   @protected
+  Project dco_decode_project(dynamic raw);
+
+  @protected
   RectMm dco_decode_rect_mm(dynamic raw);
 
   @protected
@@ -210,6 +229,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SlotSpec dco_decode_slot_spec(dynamic raw);
+
+  @protected
+  SpreadPlan dco_decode_spread_plan(dynamic raw);
 
   @protected
   TileMapping dco_decode_tile_mapping(dynamic raw);
@@ -262,6 +284,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlbumTemplate sse_decode_album_template(SseDeserializer deserializer);
 
   @protected
+  AssemblyTile sse_decode_assembly_tile(SseDeserializer deserializer);
+
+  @protected
   AlbumTemplate sse_decode_box_autoadd_album_template(
     SseDeserializer deserializer,
   );
@@ -289,6 +314,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Placement sse_decode_box_autoadd_placement(SseDeserializer deserializer);
 
   @protected
+  Project sse_decode_box_autoadd_project(SseDeserializer deserializer);
+
+  @protected
   RectMm sse_decode_box_autoadd_rect_mm(SseDeserializer deserializer);
 
   @protected
@@ -313,6 +341,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GapMode sse_decode_gap_mode(SseDeserializer deserializer);
 
   @protected
+  GroupInspection sse_decode_group_inspection(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -326,6 +357,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AlbumTemplate> sse_decode_list_album_template(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<AssemblyTile> sse_decode_list_assembly_tile(
     SseDeserializer deserializer,
   );
 
@@ -358,6 +394,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SlotSpec> sse_decode_list_slot_spec(SseDeserializer deserializer);
+
+  @protected
+  List<SpreadPlan> sse_decode_list_spread_plan(SseDeserializer deserializer);
 
   @protected
   List<TileMapping> sse_decode_list_tile_mapping(SseDeserializer deserializer);
@@ -406,6 +445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PrintSize sse_decode_print_size(SseDeserializer deserializer);
 
   @protected
+  Project sse_decode_project(SseDeserializer deserializer);
+
+  @protected
   RectMm sse_decode_rect_mm(SseDeserializer deserializer);
 
   @protected
@@ -422,6 +464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SlotSpec sse_decode_slot_spec(SseDeserializer deserializer);
+
+  @protected
+  SpreadPlan sse_decode_spread_plan(SseDeserializer deserializer);
 
   @protected
   TileMapping sse_decode_tile_mapping(SseDeserializer deserializer);
@@ -484,6 +529,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_album_template(AlbumTemplate self, SseSerializer serializer);
 
   @protected
+  void sse_encode_assembly_tile(AssemblyTile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_album_template(
     AlbumTemplate self,
     SseSerializer serializer,
@@ -523,6 +571,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_project(Project self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_rect_mm(RectMm self, SseSerializer serializer);
 
   @protected
@@ -550,6 +601,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_gap_mode(GapMode self, SseSerializer serializer);
 
   @protected
+  void sse_encode_group_inspection(
+    GroupInspection self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -564,6 +621,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_album_template(
     List<AlbumTemplate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_assembly_tile(
+    List<AssemblyTile> self,
     SseSerializer serializer,
   );
 
@@ -611,6 +674,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_slot_spec(List<SlotSpec> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_spread_plan(
+    List<SpreadPlan> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_tile_mapping(
@@ -676,6 +745,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_print_size(PrintSize self, SseSerializer serializer);
 
   @protected
+  void sse_encode_project(Project self, SseSerializer serializer);
+
+  @protected
   void sse_encode_rect_mm(RectMm self, SseSerializer serializer);
 
   @protected
@@ -695,6 +767,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_slot_spec(SlotSpec self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_spread_plan(SpreadPlan self, SseSerializer serializer);
 
   @protected
   void sse_encode_tile_mapping(TileMapping self, SseSerializer serializer);

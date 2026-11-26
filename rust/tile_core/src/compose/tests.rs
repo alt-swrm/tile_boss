@@ -116,3 +116,45 @@ fn gaps_merges_overlapping_spans() {
     let g = gaps([(0.0, 10.0), (5.0, 12.0), (20.0, 30.0), (31.0, 40.0)].into_iter());
     assert_eq!(g, vec![(12.0, 20.0), (30.0, 31.0)]);
 }
+
+#[test]
+fn inspect_group_auto_fits_or_keeps_placement() {
+    let s = reference();
+    let ids = all_ids(&s);
+    let auto = inspect_group(&s, &ids, GapMode::Window, None, 6000, 4000).unwrap();
+    assert!(auto.uncovered.is_empty());
+    assert_eq!(auto.mappings.len(), 10);
+
+    let mut zoomed = auto.placement;
+    zoomed.mm_per_px *= 0.5;
+    let kept = inspect_group(&s, &ids, GapMode::Window, Some(zoomed), 6000, 4000).unwrap();
+    assert_eq!(kept.placement, zoomed);
+    assert!((kept.effective_dpi - 2.0 * auto.effective_dpi).abs() < 1e-9);
+    assert!(!kept.uncovered.is_empty());
+
+    assert!(inspect_group(&s, &[], GapMode::Window, None, 6000, 4000).is_none());
+}
+
+#[test]
+fn project_json_round_trip() {
+    let p = Project {
+        template: album_presets().remove(0),
+        spreads: vec![
+            SpreadPlan {
+                groups: vec![ImageGroup {
+                    image_path: "/photos/a.jpg".into(),
+                    slot_ids: vec!["L-c1-r1".into()],
+                    placement: Some(Placement {
+                        center_x_mm: 1.0,
+                        center_y_mm: 2.0,
+                        mm_per_px: 0.1,
+                        rotation_deg: 5.0,
+                    }),
+                    mode: GapMode::Split,
+                }],
+            },
+            SpreadPlan::default(),
+        ],
+    };
+    assert_eq!(Project::from_json(&p.to_json().unwrap()).unwrap(), p);
+}

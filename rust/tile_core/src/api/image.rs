@@ -1,7 +1,7 @@
 //! Flutter-facing image API. Full-resolution pixels stay in Rust behind an
 //! opaque handle; Dart only ever receives small preview buffers.
 
-use std::path::Path;
+use std::sync::Arc;
 use std::time::Instant;
 
 use flutter_rust_bridge::frb;
@@ -12,7 +12,7 @@ use crate::imaging;
 /// A decoded, orientation-corrected source photo held in Rust memory.
 #[frb(opaque)]
 pub struct SourceImage {
-    image: DynamicImage,
+    image: Arc<DynamicImage>,
     path: String,
     decode_ms: u32,
 }
@@ -26,9 +26,10 @@ pub struct PreviewImage {
 }
 
 /// Decode an image file (JPEG/PNG/WebP/TIFF) and apply its EXIF orientation.
+/// Shares the decode with the exporter through the image cache.
 pub fn open_image(path: String) -> anyhow::Result<SourceImage> {
     let started = Instant::now();
-    let image = imaging::load(Path::new(&path))?;
+    let image = imaging::load_cached(&path)?;
     Ok(SourceImage {
         image,
         path,

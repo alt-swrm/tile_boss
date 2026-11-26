@@ -218,5 +218,61 @@ pub struct Composition {
     pub groups: Vec<ImageGroup>,
 }
 
+/// Photos placed on one spread of the album.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SpreadPlan {
+    pub groups: Vec<ImageGroup>,
+}
+
+/// A whole album: one template, many spreads.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Project {
+    pub template: crate::layout::AlbumTemplate,
+    pub spreads: Vec<SpreadPlan>,
+}
+
+impl Project {
+    pub fn to_json(&self) -> serde_json::Result<String> {
+        serde_json::to_string_pretty(self)
+    }
+
+    pub fn from_json(json: &str) -> serde_json::Result<Self> {
+        serde_json::from_str(json)
+    }
+}
+
+/// Live state of one photo group, for the editor.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GroupInspection {
+    /// The given placement, or the auto fit when none was given.
+    pub placement: Placement,
+    pub effective_dpi: f64,
+    /// Pockets whose visible window the photo does not fully cover.
+    pub uncovered: Vec<String>,
+    pub mappings: Vec<TileMapping>,
+}
+
+/// Mappings, effective placement, DPI and coverage of a group in one call.
+pub fn inspect_group(
+    spread: &ResolvedSpread,
+    slot_ids: &[String],
+    mode: GapMode,
+    placement: Option<Placement>,
+    img_w: u32,
+    img_h: u32,
+) -> Option<GroupInspection> {
+    let mappings = tile_mappings(spread, slot_ids, mode);
+    let placement = match placement {
+        Some(p) if p.is_valid() => p,
+        _ => auto_placement(&mappings, img_w, img_h)?,
+    };
+    Some(GroupInspection {
+        placement,
+        effective_dpi: placement.effective_dpi(),
+        uncovered: uncovered_windows(&mappings, &placement, img_w, img_h),
+        mappings,
+    })
+}
+
 #[cfg(test)]
 mod tests;

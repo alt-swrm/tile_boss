@@ -38,7 +38,7 @@ void main() {
 
   testWidgets('shows empty state on launch', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: TileBossApp()));
-    expect(find.text('Open a photo to start'), findsOneWidget);
+    expect(find.text('Open photos to start'), findsOneWidget);
     expect(find.byKey(const Key('open-photo')), findsOneWidget);
   });
 

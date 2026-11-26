@@ -17,8 +17,17 @@ Design and milestones: `PLAN.md`.
 - Screenshots for visual checks: `TB_SCREENSHOT_DIR=<dir> tool/test_all.sh` with
   tests calling `maybeScreenshot(tester, key, name)`.
 
+- Never call Rust at test *declaration* time (top of `main()`); the bridge is
+  initialised in `setUpAll`. Use `late final` or compute inside tests.
+- `pumpAndSettle` hangs (10 min) while any indeterminate progress indicator is
+  on screen; use `pumpUntil` from `support.dart` while work is running.
+- Pure-Dart logic (e.g. `lib/core/viewport.dart` placement maths) has unit
+  tests in `app/test/` that run without Rust.
+
 ## Codegen
 
 After changing `rust/tile_core/src/api/**` or types they expose, run
 `flutter_rust_bridge_codegen generate` in `app/`. Avoid Rust type names that
 clash with Flutter/dart:ui (`Rect`, `Column`, `Orientation`, `Image`, `Size`...).
+Modules holding FRB-exposed types must be `pub`. A Rust error returned from a
+`StreamSink` function never reaches Dart: send it with `sink.add_error`.

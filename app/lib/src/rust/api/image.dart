@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `elapsed_ms`
 
 /// Decode an image file (JPEG/PNG/WebP/TIFF) and apply its EXIF orientation.
+/// Shares the decode with the exporter through the image cache.
 Future<SourceImage> openImage({required String path}) =>
     RustLib.instance.api.crateApiImageOpenImage(path: path);
 

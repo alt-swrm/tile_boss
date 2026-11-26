@@ -33,7 +33,8 @@ class ExportSettings {
   /// 1..=100, JPEG only.
   final int jpegQuality;
 
-  /// File name prefix, e.g. `s01` → `10x15/s01_L-c1-r2.jpg`.
+  /// File name prefix. [`export_project`] appends the spread number
+  /// (`s` → `10x15/s01_L-c1-r2.jpg`); single-spread exports use it as is.
   final String filePrefix;
 
   const ExportSettings({
@@ -65,6 +66,8 @@ class ExportSettings {
 }
 
 class ExportedFile {
+  /// 1-based spread number (0 for calibration tiles).
+  final int spread;
   final String slotId;
   final String path;
   final String printLabel;
@@ -75,6 +78,7 @@ class ExportedFile {
   final double effectiveDpi;
 
   const ExportedFile({
+    required this.spread,
     required this.slotId,
     required this.path,
     required this.printLabel,
@@ -85,6 +89,7 @@ class ExportedFile {
 
   @override
   int get hashCode =>
+      spread.hashCode ^
       slotId.hashCode ^
       path.hashCode ^
       printLabel.hashCode ^
@@ -97,6 +102,7 @@ class ExportedFile {
       identical(this, other) ||
       other is ExportedFile &&
           runtimeType == other.runtimeType &&
+          spread == other.spread &&
           slotId == other.slotId &&
           path == other.path &&
           printLabel == other.printLabel &&

@@ -1,5 +1,9 @@
 //! Decoding, orientation and high-quality downscaling.
 
+mod cache;
+
+pub use cache::load_cached;
+
 use std::path::Path;
 
 use fast_image_resize::{self as fr, FilterType, ResizeAlg, ResizeOptions, Resizer};

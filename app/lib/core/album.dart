@@ -10,6 +10,7 @@ export '../src/rust/api/export.dart';
 export '../src/rust/api/layout.dart';
 export '../src/rust/compose.dart';
 export '../src/rust/export.dart';
+export '../src/rust/export/assemble.dart';
 export '../src/rust/geometry.dart';
 export '../src/rust/layout/model.dart';
 export '../src/rust/layout/resolve.dart';

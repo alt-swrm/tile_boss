@@ -3,7 +3,7 @@ use std::path::Path;
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 
 use super::*;
-use crate::compose::{auto_placement, tile_mappings, GapMode, ImageGroup};
+use crate::compose::{auto_placement, tile_mappings, GapMode, ImageGroup, Project, SpreadPlan};
 use crate::layout::{album_presets, resolve, AlbumTemplate};
 
 const W: u32 = 3000;
@@ -265,7 +265,10 @@ fn export_validation() {
 
     assert!(matches!(
         run(comp(vec![group(&[])]), &s),
-        ExportError::EmptyGroup { group: 1 }
+        ExportError::EmptyGroup {
+            spread: 1,
+            group: 1
+        }
     ));
     assert!(matches!(
         run(comp(vec![group(&["X"])]), &s),
@@ -296,7 +299,10 @@ fn export_validation() {
     });
     assert!(matches!(
         run(comp(vec![zero]), &bad),
-        ExportError::InvalidPlacement { group: 1 }
+        ExportError::InvalidPlacement {
+            spread: 1,
+            group: 1
+        }
     ));
 }
 
@@ -355,4 +361,144 @@ fn tile_paths_are_sanitised() {
         tile_path(&s, "..", "a"),
         Path::new("/out/_/my_album_1_a.jpg")
     );
+}
+
+#[test]
+fn project_export_numbers_spreads_and_skips_empty_ones() {
+    let dir = tempfile::tempdir().unwrap();
+    let photo = write_photo(dir.path());
+    let t = reference();
+    let group = |ids: &[&str]| ImageGroup {
+        image_path: photo.clone(),
+        slot_ids: ids.iter().map(|s| s.to_string()).collect(),
+        placement: None,
+        mode: GapMode::Window,
+    };
+    let project = Project {
+        template: t,
+        spreads: vec![
+            SpreadPlan {
+                groups: vec![group(&["L-c1-r1", "L-c1-r2"])],
+            },
+            SpreadPlan::default(),
+            SpreadPlan {
+                groups: vec![group(&["R-c2-r1"])],
+            },
+        ],
+    };
+    let mut s = settings(dir.path(), OutputFormat::Jpeg, 50);
+    s.file_prefix = "s".into();
+    let report = export_project(&project, &s, |_, _| {}).unwrap();
+    let names: Vec<String> = report
+        .files
+        .iter()
+        .map(|f| {
+            Path::new(&f.path)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    assert_eq!(
+        names,
+        ["s01_L-c1-r1.jpg", "s01_L-c1-r2.jpg", "s03_R-c2-r1.jpg"]
+    );
+    assert_eq!(report.files[2].spread, 3);
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|w| w.starts_with("Spread 1, photo 1")),
+        "{:?}",
+        report.warnings
+    );
+}
+
+#[test]
+fn project_errors_name_the_spread() {
+    let project = Project {
+        template: reference(),
+        spreads: vec![
+            SpreadPlan::default(),
+            SpreadPlan {
+                groups: vec![ImageGroup {
+                    image_path: "/x.jpg".into(),
+                    slot_ids: vec!["nope".into()],
+                    placement: None,
+                    mode: GapMode::Window,
+                }],
+            },
+        ],
+    };
+    let s = settings(Path::new("/tmp"), OutputFormat::Jpeg, 300);
+    let err = export_project(&project, &s, |_, _| {}).unwrap_err();
+    assert!(
+        matches!(err, ExportError::UnknownSlot { spread: 2, .. }),
+        "{err}"
+    );
+    assert!(err.to_string().starts_with("spread 2:"));
+
+    let empty = Project {
+        template: reference(),
+        spreads: vec![SpreadPlan::default()],
+    };
+    assert!(matches!(
+        export_project(&empty, &s, |_, _| {}),
+        Err(ExportError::NothingToExport)
+    ));
+}
+
+#[test]
+fn assembled_spread_shows_visible_parts_in_place() {
+    let dir = tempfile::tempdir().unwrap();
+    let t = reference();
+    let report = export_calibration(&t, &settings(dir.path(), OutputFormat::Png, 100)).unwrap();
+    let tiles: Vec<AssemblyTile> = report
+        .files
+        .iter()
+        .filter(|f| f.slot_id != "R-c2-r2")
+        .map(|f| AssemblyTile {
+            slot_id: f.slot_id.clone(),
+            path: f.path.clone(),
+        })
+        .collect();
+    let ppm = 2.0;
+    let img = assemble_spread(&t, &tiles, ppm).unwrap();
+    let spread = resolve(&t).unwrap();
+    let m = ASSEMBLY_MARGIN_MM;
+    assert_eq!(
+        img.width(),
+        ((spread.width_mm + 2.0 * m) * ppm).round() as u32
+    );
+
+    let at = |x: f64, y: f64| {
+        img.get_pixel(((x + m) * ppm) as u32, ((y + m) * ppm) as u32)
+            .0
+    };
+    // Inside L-c1-r1 window, away from lines: white (hidden grey band cropped off).
+    assert_eq!(at(5.0, 6.5), [255, 255, 255, 255]);
+    // Just inside the window edge is not the grey hidden band.
+    let edge = at(0.8, 30.0);
+    assert!(edge[0] > 200 || edge[0] < 100, "grey band leaked: {edge:?}");
+    // Album margin and the spine.
+    assert_eq!(at(-6.0, -6.0), [58, 59, 63, 255]);
+    let sp = spread.spine.unwrap();
+    assert_eq!(at(sp.x + sp.width / 2.0, 150.0), [38, 39, 42, 255]);
+    // Missing tile drawn as empty pocket.
+    let w = spread.slot("R-c2-r2").unwrap().window;
+    assert_eq!(at(w.x + 10.0, w.y + 10.0), [78, 80, 86, 255]);
+}
+
+#[test]
+fn assemble_rejects_unknown_pocket() {
+    let t = reference();
+    let tiles = [AssemblyTile {
+        slot_id: "zz".into(),
+        path: "/x.png".into(),
+    }];
+    assert!(matches!(
+        assemble_spread(&t, &tiles, 1.0),
+        Err(ExportError::UnknownSlot { .. })
+    ));
 }

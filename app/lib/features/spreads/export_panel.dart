@@ -5,32 +5,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/album.dart';
 import '../../core/state.dart';
 import '../../core/widgets/glass_card.dart';
-import '../preview/preview_page.dart' show InfoChip;
-import '../template/spread_schematic.dart';
+import 'assembly.dart';
 
-/// Lowest source resolution that still prints sharply.
-const lowDpi = 200.0;
-
-/// Lay the photo over the album and export one print per pocket.
-class PrintPage extends ConsumerStatefulWidget {
-  const PrintPage({super.key});
+/// Export settings, export of all spreads / calibration, and the assembled
+/// result preview (also saved as `assembly/*.png` maps).
+class ExportPanel extends ConsumerStatefulWidget {
+  const ExportPanel({super.key});
 
   @override
-  ConsumerState<PrintPage> createState() => _PrintPageState();
+  ConsumerState<ExportPanel> createState() => _ExportPanelState();
 }
 
-class _PrintPageState extends ConsumerState<PrintPage> {
+class _ExportPanelState extends ConsumerState<ExportPanel> {
   late final _prefix = TextEditingController(
     text: ref.read(exportSettingsProvider).filePrefix,
   );
   bool _busy = false;
   double? _progress;
+  String? _status;
   ExportReport? _report;
+  List<AssembledSpread> _assembled = const [];
   String? _error;
 
   @override
   void dispose() {
     _prefix.dispose();
+    for (final a in _assembled) {
+      a.dispose();
+    }
     super.dispose();
   }
 
@@ -44,38 +46,60 @@ class _PrintPageState extends ConsumerState<PrintPage> {
     }
   }
 
+  /// Run [job], then assemble the result, save the maps and offer a preview.
   Future<void> _run(Future<ExportReport> Function() job) async {
+    final template = ref.read(templateProvider);
+    final outDir = ref.read(exportSettingsProvider).outDir;
     setState(() {
       _busy = true;
       _progress = null;
+      _status = 'Rendering…';
       _report = null;
       _error = null;
     });
     try {
       final report = await job();
-      if (mounted) setState(() => _report = report);
+      if (!mounted) return;
+      setState(() {
+        _report = report;
+        _status = 'Assembling preview…';
+        _progress = null;
+      });
+      final assembled = await assembleReport(template, report);
+      await saveAssemblyMaps(assembled, outDir);
+      if (!mounted) {
+        for (final a in assembled) {
+          a.dispose();
+        }
+        return;
+      }
+      final old = _assembled;
+      setState(() {
+        _assembled = assembled;
+        _busy = false;
+        _status = null;
+      });
+      for (final a in old) {
+        a.dispose();
+      }
+      // Not busy while the preview is open (no spinner behind the dialog).
+      await AssemblyDialog.show(context, assembled);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && _busy) {
+        setState(() {
+          _busy = false;
+          _status = null;
+        });
+      }
     }
   }
 
-  Future<void> _exportPhoto(PlacedPhoto placed) => _run(() async {
-    final composition = Composition(
-      template: ref.read(templateProvider),
-      groups: [
-        ImageGroup(
-          imagePath: placed.photo.source.path,
-          slotIds: placed.slotIds,
-          placement: placed.placement,
-          mode: ref.read(gapModeProvider),
-        ),
-      ],
-    );
+  Future<void> _exportProject() => _run(() async {
     ExportReport? report;
-    await for (final e in exportComposition(
-      composition: composition,
+    await for (final e in exportProject(
+      project: ref.read(projectProvider).project,
       settings: ref.read(exportSettingsProvider),
     )) {
       if (mounted && e.total > 0) setState(() => _progress = e.done / e.total);
@@ -95,82 +119,35 @@ class _PrintPageState extends ConsumerState<PrintPage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final (:spread, :error) = ref.watch(resolvedSpreadProvider);
-    final placed = ref.watch(placedPhotoProvider);
     final settings = ref.watch(exportSettingsProvider);
-    final mode = ref.watch(gapModeProvider);
     final hasFolder = settings.outDir.isNotEmpty;
-
-    final preview = GlassCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(ref.watch(templateProvider).name, style: text.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (placed == null)
-                const InfoChip(
-                  icon: Icons.photo_outlined,
-                  label: 'Open a photo on the Photo tab',
-                )
-              else
-                InfoChip(
-                  key: const Key('effective-dpi'),
-                  icon: placed.effectiveDpi < lowDpi
-                      ? Icons.warning_amber_rounded
-                      : Icons.high_quality,
-                  label: '${placed.effectiveDpi.round()} DPI at print size',
-                  color: placed.effectiveDpi < lowDpi ? scheme.error : null,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: spread != null
-                ? SpreadSchematic(spread: spread, photo: placed)
-                : Center(child: Text(error ?? '')),
-          ),
-        ],
+    final valid = ref.watch(resolvedSpreadProvider).spread != null;
+    final hasPhotos = ref.watch(
+      projectProvider.select(
+        (s) => s.project.spreads.any((sp) => sp.groups.isNotEmpty),
       ),
     );
 
-    final controls = GlassCard(
+    return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Gaps', style: text.titleSmall),
-          const SizedBox(height: 8),
-          SegmentedButton<GapMode>(
-            segments: const [
-              ButtonSegment(
-                value: GapMode.window,
-                label: Text('Window'),
-                tooltip: 'Picture continues behind gaps; lines stay straight',
-              ),
-              ButtonSegment(
-                value: GapMode.split,
-                label: Text('Split'),
-                tooltip: 'No pixels lost; pieces pushed apart',
-              ),
-            ],
-            selected: {mode},
-            onSelectionChanged: (s) =>
-                ref.read(gapModeProvider.notifier).set(s.first),
-          ),
-          const SizedBox(height: 16),
-          Text('Output', style: text.titleSmall),
+          Text('Export', style: text.titleSmall),
           const SizedBox(height: 8),
           Row(
             children: [
-              const SizedBox(width: 72, child: Text('DPI')),
+              const SizedBox(width: 48, child: Text('DPI')),
               DropdownButton<int>(
                 value: settings.dpi,
                 items: [
-                  for (final d in const [150, 200, 300, 400, 600])
+                  for (final d in ({
+                    150,
+                    200,
+                    300,
+                    400,
+                    600,
+                    settings.dpi,
+                  }.toList()..sort()))
                     DropdownMenuItem(value: d, child: Text('$d')),
                 ],
                 onChanged: (d) => _setSettings(settings.copyWith(dpi: d)),
@@ -189,7 +166,10 @@ class _PrintPageState extends ConsumerState<PrintPage> {
           ),
           TextField(
             controller: _prefix,
-            decoration: const InputDecoration(labelText: 'File prefix'),
+            decoration: const InputDecoration(
+              labelText: 'File prefix',
+              helperText: 'Spread number is appended: s → s01_L-c1-r1.jpg',
+            ),
             onChanged: (v) => _setSettings(settings.copyWith(filePrefix: v)),
           ),
           const SizedBox(height: 12),
@@ -201,27 +181,28 @@ class _PrintPageState extends ConsumerState<PrintPage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           FilledButton.icon(
             key: const Key('export'),
-            onPressed: _busy || placed == null || !hasFolder || spread == null
+            onPressed: _busy || !hasFolder || !valid || !hasPhotos
                 ? null
-                : () => _exportPhoto(placed),
+                : _exportProject,
             icon: const Icon(Icons.print_outlined),
-            label: const Text('Export prints'),
+            label: const Text('Export all spreads'),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           TextButton.icon(
             key: const Key('calibration'),
-            onPressed: _busy || !hasFolder || spread == null
+            onPressed: _busy || !hasFolder || !valid
                 ? null
                 : _exportCalibration,
             icon: const Icon(Icons.straighten),
             label: const Text('Export calibration sheet'),
           ),
           if (_busy) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             LinearProgressIndicator(value: _progress),
+            if (_status != null) Text(_status!, style: text.bodySmall),
           ],
           if (_report case final r?) ...[
             const SizedBox(height: 12),
@@ -235,12 +216,23 @@ class _PrintPageState extends ConsumerState<PrintPage> {
                 '$label: ${r.files.where((f) => f.printLabel == label).length} prints',
                 style: text.bodySmall,
               ),
+            Text('Spread maps saved in assembly/', style: text.bodySmall),
             for (final w in r.warnings)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '⚠ $w',
                   style: text.bodySmall?.copyWith(color: scheme.error),
+                ),
+              ),
+            if (_assembled.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('show-result'),
+                  onPressed: () => AssemblyDialog.show(context, _assembled),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text('Show result'),
                 ),
               ),
           ],
@@ -254,31 +246,6 @@ class _PrintPageState extends ConsumerState<PrintPage> {
             ),
         ],
       ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, c) {
-        if (c.maxWidth >= 900) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: preview),
-              const SizedBox(width: 16),
-              SizedBox(
-                width: 360,
-                child: SingleChildScrollView(child: controls),
-              ),
-            ],
-          );
-        }
-        return ListView(
-          children: [
-            SizedBox(height: c.maxHeight * 0.55, child: preview),
-            const SizedBox(height: 16),
-            controls,
-          ],
-        );
-      },
     );
   }
 }

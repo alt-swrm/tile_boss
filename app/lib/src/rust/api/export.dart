@@ -5,11 +5,15 @@
 
 import '../compose.dart';
 import '../export.dart';
+import '../export/assemble.dart';
 import '../frb_generated.dart';
 import '../geometry.dart';
 import '../layout/model.dart';
+import 'image.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
+// These functions are ignored because they are not marked as `pub`: `finish`
 
 /// How the given pockets map into the photo for `mode`.
 List<TileMapping> tileMappings({
@@ -39,6 +43,55 @@ Placement autoPlacement({
 
 ExportSettings defaultExportSettings({required String outDir}) =>
     RustLib.instance.api.crateApiExportDefaultExportSettings(outDir: outDir);
+
+/// Mappings, effective placement (auto fit when `placement` is None), DPI and
+/// uncovered pockets of one photo group. Cheap enough to call per frame.
+GroupInspection inspectGroup({
+  required AlbumTemplate template,
+  required List<String> slotIds,
+  required GapMode mode,
+  Placement? placement,
+  required int imageWidth,
+  required int imageHeight,
+}) => RustLib.instance.api.crateApiExportInspectGroup(
+  template: template,
+  slotIds: slotIds,
+  mode: mode,
+  placement: placement,
+  imageWidth: imageWidth,
+  imageHeight: imageHeight,
+);
+
+String projectToJson({required Project project}) =>
+    RustLib.instance.api.crateApiExportProjectToJson(project: project);
+
+Project projectFromJson({required String json}) =>
+    RustLib.instance.api.crateApiExportProjectFromJson(json: json);
+
+/// Spread mm → assembled image px: `(mm + assembly_margin_mm()) · px_per_mm`.
+double assemblyMarginMm() =>
+    RustLib.instance.api.crateApiExportAssemblyMarginMm();
+
+/// The spread as it will look in the album, built from exported files.
+Future<PreviewImage> assembleSpread({
+  required AlbumTemplate template,
+  required List<AssemblyTile> tiles,
+  required double pxPerMm,
+}) => RustLib.instance.api.crateApiExportAssembleSpread(
+  template: template,
+  tiles: tiles,
+  pxPerMm: pxPerMm,
+);
+
+/// Export every spread with photos (file prefix + 2-digit spread number);
+/// streams progress, ends with the report. Errors arrive as a stream error.
+Stream<ExportEvent> exportProject({
+  required Project project,
+  required ExportSettings settings,
+}) => RustLib.instance.api.crateApiExportExportProject(
+  project: project,
+  settings: settings,
+);
 
 /// Render and write every pocket; streams progress, ends with the report.
 ///

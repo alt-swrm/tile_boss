@@ -159,8 +159,10 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
 3. ✅ **Geometry + export** — window/split mapping, Lanczos + bicubic tile
    renderer, parallel export to folders with DPI metadata, report,
    calibration sheet; Print tab (single photo over all pockets, auto fit).
-4. **Spread editor** — canvas, slot assignment, multi-photo groups, pan/zoom/
-   rotate transforms, assembly map export (rendered in Flutter), multiple spreads.
+4. ✅ **Spread editor** — pocket selection, multi-photo groups, drag/scroll/
+   pinch/rotate placement, zoom & rotation sliders, multiple spreads, undo/redo,
+   project save/load (JSON), shared Rust image cache, assembled preview built
+   from exported files + `assembly/*.png` maps (also for calibration).
 5. **Template editor UI** — measurement form, schematic, nudges, presets library.
 6. **Design pass** — gradient/glass theme, animations, dark mode.
 7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.

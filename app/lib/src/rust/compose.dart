@@ -30,6 +30,41 @@ class Composition {
 
 enum GapMode { window, split }
 
+/// Live state of one photo group, for the editor.
+class GroupInspection {
+  /// The given placement, or the auto fit when none was given.
+  final Placement placement;
+  final double effectiveDpi;
+
+  /// Pockets whose visible window the photo does not fully cover.
+  final List<String> uncovered;
+  final List<TileMapping> mappings;
+
+  const GroupInspection({
+    required this.placement,
+    required this.effectiveDpi,
+    required this.uncovered,
+    required this.mappings,
+  });
+
+  @override
+  int get hashCode =>
+      placement.hashCode ^
+      effectiveDpi.hashCode ^
+      uncovered.hashCode ^
+      mappings.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GroupInspection &&
+          runtimeType == other.runtimeType &&
+          placement == other.placement &&
+          effectiveDpi == other.effectiveDpi &&
+          uncovered == other.uncovered &&
+          mappings == other.mappings;
+}
+
 /// One photo across some pockets.
 class ImageGroup {
   final String imagePath;
@@ -98,6 +133,42 @@ class Placement {
           centerYMm == other.centerYMm &&
           mmPerPx == other.mmPerPx &&
           rotationDeg == other.rotationDeg;
+}
+
+/// A whole album: one template, many spreads.
+class Project {
+  final AlbumTemplate template;
+  final List<SpreadPlan> spreads;
+
+  const Project({required this.template, required this.spreads});
+
+  @override
+  int get hashCode => template.hashCode ^ spreads.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Project &&
+          runtimeType == other.runtimeType &&
+          template == other.template &&
+          spreads == other.spreads;
+}
+
+/// Photos placed on one spread of the album.
+class SpreadPlan {
+  final List<ImageGroup> groups;
+
+  const SpreadPlan({required this.groups});
+
+  @override
+  int get hashCode => groups.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpreadPlan &&
+          runtimeType == other.runtimeType &&
+          groups == other.groups;
 }
 
 /// One pocket's relation between the spread and image space.

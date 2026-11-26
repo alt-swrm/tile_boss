@@ -2,8 +2,11 @@
 
 use flutter_rust_bridge::frb;
 
-pub use crate::compose::{Composition, GapMode, ImageGroup, Placement, TileMapping};
-pub use crate::export::{ExportReport, ExportSettings, ExportedFile, OutputFormat};
+use super::image::PreviewImage;
+pub use crate::compose::{
+    Composition, GapMode, GroupInspection, ImageGroup, Placement, Project, SpreadPlan, TileMapping,
+};
+pub use crate::export::{AssemblyTile, ExportReport, ExportSettings, ExportedFile, OutputFormat};
 use crate::frb_generated::StreamSink;
 use crate::layout::AlbumTemplate;
 
@@ -47,8 +50,90 @@ pub fn default_export_settings(out_dir: String) -> ExportSettings {
         dpi: 300,
         format: OutputFormat::Jpeg,
         jpeg_quality: 95,
-        file_prefix: "s01".into(),
+        file_prefix: "s".into(),
     }
+}
+
+/// Mappings, effective placement (auto fit when `placement` is None), DPI and
+/// uncovered pockets of one photo group. Cheap enough to call per frame.
+#[frb(sync)]
+pub fn inspect_group(
+    template: AlbumTemplate,
+    slot_ids: Vec<String>,
+    mode: GapMode,
+    placement: Option<Placement>,
+    image_width: u32,
+    image_height: u32,
+) -> anyhow::Result<GroupInspection> {
+    let spread = crate::layout::resolve(&template)?;
+    crate::compose::inspect_group(
+        &spread,
+        &slot_ids,
+        mode,
+        placement,
+        image_width,
+        image_height,
+    )
+    .ok_or_else(|| anyhow::anyhow!("no pockets or empty image"))
+}
+
+#[frb(sync)]
+pub fn project_to_json(project: Project) -> anyhow::Result<String> {
+    Ok(project.to_json()?)
+}
+
+#[frb(sync)]
+pub fn project_from_json(json: String) -> anyhow::Result<Project> {
+    Ok(Project::from_json(&json)?)
+}
+
+/// Spread mm → assembled image px: `(mm + assembly_margin_mm()) · px_per_mm`.
+#[frb(sync)]
+pub fn assembly_margin_mm() -> f64 {
+    crate::export::ASSEMBLY_MARGIN_MM
+}
+
+/// The spread as it will look in the album, built from exported files.
+pub fn assemble_spread(
+    template: AlbumTemplate,
+    tiles: Vec<AssemblyTile>,
+    px_per_mm: f64,
+) -> anyhow::Result<PreviewImage> {
+    let started = std::time::Instant::now();
+    let img = crate::export::assemble_spread(&template, &tiles, px_per_mm)?;
+    Ok(PreviewImage {
+        width: img.width(),
+        height: img.height(),
+        rgba: img.into_raw(),
+        elapsed_ms: started.elapsed().as_millis().min(u32::MAX as u128) as u32,
+    })
+}
+
+/// Export every spread with photos (file prefix + 2-digit spread number);
+/// streams progress, ends with the report. Errors arrive as a stream error.
+pub fn export_project(project: Project, settings: ExportSettings, sink: StreamSink<ExportEvent>) {
+    let result = crate::export::export_project(&project, &settings, |done, total| {
+        let _ = sink.add(ExportEvent {
+            done,
+            total,
+            report: None,
+        });
+    });
+    finish(&sink, result);
+}
+
+fn finish(sink: &StreamSink<ExportEvent>, result: crate::export::Result<ExportReport>) {
+    let _ = match result {
+        Ok(report) => {
+            let total = report.files.len() as u32;
+            sink.add(ExportEvent {
+                done: total,
+                total,
+                report: Some(report),
+            })
+        }
+        Err(e) => sink.add_error(anyhow::Error::from(e)),
+    };
 }
 
 /// Render and write every pocket; streams progress, ends with the report.
@@ -67,17 +152,7 @@ pub fn export_composition(
             report: None,
         });
     });
-    let _ = match result {
-        Ok(report) => {
-            let total = report.files.len() as u32;
-            sink.add(ExportEvent {
-                done: total,
-                total,
-                report: Some(report),
-            })
-        }
-        Err(e) => sink.add_error(anyhow::Error::from(e)),
-    };
+    finish(&sink, result);
 }
 
 /// Test prints with grid, diagonals and shaded hidden edges.

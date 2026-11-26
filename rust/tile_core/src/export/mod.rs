@@ -1,5 +1,6 @@
 //! Rendering pockets to print files.
 
+pub mod assemble;
 mod calibration;
 mod render;
 mod write;
@@ -7,14 +8,16 @@ mod write;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::compose::{self, Composition, Placement, TileMapping};
+use crate::compose::{self, Composition, ImageGroup, Placement, Project, TileMapping};
 use crate::imaging::{self, ImagingError};
-use crate::layout::{self, TemplateError};
+use crate::layout::{self, AlbumTemplate, TemplateError};
 
+pub use assemble::{assemble_spread, AssemblyTile, ASSEMBLY_MARGIN_MM};
 pub use calibration::render_calibration_tile;
 pub use render::{output_size, render_tile};
 
@@ -34,12 +37,15 @@ pub struct ExportSettings {
     pub format: OutputFormat,
     /// 1..=100, JPEG only.
     pub jpeg_quality: u8,
-    /// File name prefix, e.g. `s01` → `10x15/s01_L-c1-r2.jpg`.
+    /// File name prefix. [`export_project`] appends the spread number
+    /// (`s` → `10x15/s01_L-c1-r2.jpg`); single-spread exports use it as is.
     pub file_prefix: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExportedFile {
+    /// 1-based spread number (0 for calibration tiles).
+    pub spread: u32,
     pub slot_id: String,
     pub path: String,
     pub print_label: String,
@@ -59,16 +65,18 @@ pub struct ExportReport {
 pub enum ExportError {
     #[error(transparent)]
     Template(#[from] TemplateError),
-    #[error("photo {group} covers no pockets")]
-    EmptyGroup { group: usize },
-    #[error("unknown pocket {slot}")]
-    UnknownSlot { slot: String },
-    #[error("pocket {slot} is used by more than one photo")]
-    SlotInTwoGroups { slot: String },
-    #[error("photo {group} has an invalid placement")]
-    InvalidPlacement { group: usize },
+    #[error("spread {spread}: photo {group} covers no pockets")]
+    EmptyGroup { spread: u32, group: usize },
+    #[error("spread {spread}: unknown pocket {slot}")]
+    UnknownSlot { spread: u32, slot: String },
+    #[error("spread {spread}: pocket {slot} is used by more than one photo")]
+    SlotInTwoGroups { spread: u32, slot: String },
+    #[error("spread {spread}: photo {group} has an invalid placement")]
+    InvalidPlacement { spread: u32, group: usize },
     #[error("DPI must be between 50 and 1200, got {0}")]
     InvalidDpi(u32),
+    #[error("nothing to export: no spread has photos")]
+    NothingToExport,
     #[error("{path}: {source}")]
     Image { path: String, source: ImagingError },
     #[error("cannot write {path}: {source}")]
@@ -82,71 +90,148 @@ pub enum ExportError {
 
 pub type Result<T> = std::result::Result<T, ExportError>;
 
-/// A pocket ready to render.
-struct Job<'a> {
-    group: usize,
-    mapping: TileMapping,
-    placement: Placement,
-    image: &'a image::DynamicImage,
+/// One spread to export.
+struct SpreadJob<'a> {
+    number: u32,
+    prefix: String,
+    groups: &'a [ImageGroup],
 }
 
-/// Validate, decode, render and write every pocket of `comp`.
+/// A pocket ready to render.
+struct Job {
+    spread: u32,
+    prefix: String,
+    image_path: String,
+    mapping: TileMapping,
+    placement: Placement,
+    image: Arc<image::DynamicImage>,
+}
+
+/// Export one spread; `settings.file_prefix` is used as is.
 /// `progress(done, total)` is called from worker threads.
 pub fn export_composition(
     comp: &Composition,
     settings: &ExportSettings,
     progress: impl Fn(u32, u32) + Sync,
 ) -> Result<ExportReport> {
-    check_dpi(settings.dpi)?;
-    let spread = layout::resolve(&comp.template)?;
-    validate_groups(comp, &spread)?;
+    let job = SpreadJob {
+        number: 1,
+        prefix: settings.file_prefix.clone(),
+        groups: &comp.groups,
+    };
+    export_spreads(&comp.template, vec![job], settings, progress)
+}
 
-    let images = comp
-        .groups
-        .par_iter()
-        .map(|g| {
-            imaging::load(Path::new(&g.image_path)).map_err(|source| ExportError::Image {
-                path: g.image_path.clone(),
-                source,
-            })
+/// Export every spread that has photos; file names get
+/// `<file_prefix><spread number, 2 digits>`. Empty spreads keep their number.
+pub fn export_project(
+    project: &Project,
+    settings: &ExportSettings,
+    progress: impl Fn(u32, u32) + Sync,
+) -> Result<ExportReport> {
+    let jobs: Vec<SpreadJob> = project
+        .spreads
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| !s.groups.is_empty())
+        .map(|(i, s)| SpreadJob {
+            number: i as u32 + 1,
+            prefix: format!("{}{:02}", settings.file_prefix, i + 1),
+            groups: &s.groups,
         })
-        .collect::<Result<Vec<_>>>()?;
+        .collect();
+    if jobs.is_empty() {
+        return Err(ExportError::NothingToExport);
+    }
+    export_spreads(&project.template, jobs, settings, progress)
+}
 
+fn export_spreads(
+    template: &AlbumTemplate,
+    spreads: Vec<SpreadJob>,
+    settings: &ExportSettings,
+    progress: impl Fn(u32, u32) + Sync,
+) -> Result<ExportReport> {
+    check_dpi(settings.dpi)?;
+    let spread = layout::resolve(template)?;
+    for s in &spreads {
+        validate_groups(s.number, s.groups, &spread)?;
+    }
+
+    // Decode each distinct photo once (in parallel, via the shared cache).
+    let mut paths: Vec<&str> = spreads
+        .iter()
+        .flat_map(|s| s.groups.iter().map(|g| g.image_path.as_str()))
+        .collect();
+    paths.sort_unstable();
+    paths.dedup();
+    let images: HashMap<&str, Arc<image::DynamicImage>> = paths
+        .par_iter()
+        .map(|&p| {
+            imaging::load_cached(p)
+                .map(|img| (p, img))
+                .map_err(|source| ExportError::Image {
+                    path: p.to_string(),
+                    source,
+                })
+        })
+        .collect::<Result<_>>()?;
+
+    let many = spreads.len() > 1;
     let mut warnings = spread.warnings.clone();
     let mut jobs = Vec::new();
-    for (gi, g) in comp.groups.iter().enumerate() {
-        let img = &images[gi];
-        let mappings = compose::tile_mappings(&spread, &g.slot_ids, g.mode);
-        let placement = match g.placement {
-            Some(p) if p.is_valid() => p,
-            Some(_) => return Err(ExportError::InvalidPlacement { group: gi + 1 }),
-            None => compose::auto_placement(&mappings, img.width(), img.height())
-                .ok_or(ExportError::InvalidPlacement { group: gi + 1 })?,
+    for s in &spreads {
+        let where_ = |gi: usize| {
+            if many {
+                format!("Spread {}, photo {}", s.number, gi + 1)
+            } else {
+                format!("Photo {}", gi + 1)
+            }
         };
-        let dpi = placement.effective_dpi();
-        if dpi < LOW_DPI {
-            warnings.push(format!(
-                "Photo {} ({}) is only {:.0} DPI at this size; prints may look soft",
-                gi + 1,
-                file_name(&g.image_path),
-                dpi
-            ));
+        for (gi, g) in s.groups.iter().enumerate() {
+            let img = images[g.image_path.as_str()].clone();
+            if matches!(g.placement, Some(p) if !p.is_valid()) {
+                return Err(ExportError::InvalidPlacement {
+                    spread: s.number,
+                    group: gi + 1,
+                });
+            }
+            let info = compose::inspect_group(
+                &spread,
+                &g.slot_ids,
+                g.mode,
+                g.placement,
+                img.width(),
+                img.height(),
+            )
+            .ok_or(ExportError::InvalidPlacement {
+                spread: s.number,
+                group: gi + 1,
+            })?;
+            if info.effective_dpi < LOW_DPI {
+                warnings.push(format!(
+                    "{} ({}) is only {:.0} DPI at this size; prints may look soft",
+                    where_(gi),
+                    file_name(&g.image_path),
+                    info.effective_dpi
+                ));
+            }
+            if !info.uncovered.is_empty() {
+                warnings.push(format!(
+                    "{} does not fully cover pockets {}; edges are stretched there",
+                    where_(gi),
+                    info.uncovered.join(", ")
+                ));
+            }
+            jobs.extend(info.mappings.into_iter().map(|mapping| Job {
+                spread: s.number,
+                prefix: s.prefix.clone(),
+                image_path: g.image_path.clone(),
+                mapping,
+                placement: info.placement,
+                image: img.clone(),
+            }));
         }
-        let uncovered =
-            compose::uncovered_windows(&mappings, &placement, img.width(), img.height());
-        if !uncovered.is_empty() {
-            warnings.push(format!(
-                "Photo {} does not fully cover pockets {}; edges are stretched there",
-                gi + 1,
-                uncovered.join(", ")
-            ));
-        }
-        jobs.extend(mappings.into_iter().map(|mapping| Job {
-            group: gi,
-            mapping,
-            placement,
-            image: img,
-        }));
     }
 
     let total = jobs.len() as u32;
@@ -156,19 +241,25 @@ pub fn export_composition(
         .par_iter()
         .map(|job| {
             let tile = render_tile(
-                job.image,
+                &job.image,
                 &job.placement,
                 job.mapping.print_image,
                 settings.dpi as f64,
             )
             .map_err(|source| ExportError::Image {
-                path: comp.groups[job.group].image_path.clone(),
+                path: job.image_path.clone(),
                 source,
             })?;
-            let path = tile_path(settings, &job.mapping.print_label, &job.mapping.slot_id);
+            let path = tile_path_with(
+                settings,
+                &job.prefix,
+                &job.mapping.print_label,
+                &job.mapping.slot_id,
+            );
             write::write_tile(&tile, &path, settings)?;
             progress(done.fetch_add(1, Ordering::Relaxed) + 1, total);
             Ok(ExportedFile {
+                spread: job.spread,
                 slot_id: job.mapping.slot_id.clone(),
                 path: path.to_string_lossy().into_owned(),
                 print_label: job.mapping.print_label.clone(),
@@ -198,6 +289,7 @@ pub fn export_calibration(
             let path = tile_path(settings, &slot.print_label, &slot.id);
             write::write_tile(&tile, &path, settings)?;
             Ok(ExportedFile {
+                spread: 0,
                 slot_id: slot.id.clone(),
                 path: path.to_string_lossy().into_owned(),
                 print_label: slot.print_label.clone(),
@@ -222,18 +314,31 @@ fn check_dpi(dpi: u32) -> Result<()> {
     }
 }
 
-fn validate_groups(comp: &Composition, spread: &layout::ResolvedSpread) -> Result<()> {
+fn validate_groups(
+    spread_no: u32,
+    groups: &[ImageGroup],
+    spread: &layout::ResolvedSpread,
+) -> Result<()> {
     let mut owner: HashMap<&str, usize> = HashMap::new();
-    for (gi, g) in comp.groups.iter().enumerate() {
+    for (gi, g) in groups.iter().enumerate() {
         if g.slot_ids.is_empty() {
-            return Err(ExportError::EmptyGroup { group: gi + 1 });
+            return Err(ExportError::EmptyGroup {
+                spread: spread_no,
+                group: gi + 1,
+            });
         }
         for id in &g.slot_ids {
             if spread.slot(id).is_none() {
-                return Err(ExportError::UnknownSlot { slot: id.clone() });
+                return Err(ExportError::UnknownSlot {
+                    spread: spread_no,
+                    slot: id.clone(),
+                });
             }
             if owner.insert(id, gi).is_some() {
-                return Err(ExportError::SlotInTwoGroups { slot: id.clone() });
+                return Err(ExportError::SlotInTwoGroups {
+                    spread: spread_no,
+                    slot: id.clone(),
+                });
             }
         }
     }
@@ -242,18 +347,23 @@ fn validate_groups(comp: &Composition, spread: &layout::ResolvedSpread) -> Resul
 
 /// `<out_dir>/<print label>/<prefix>_<slot>.<ext>`
 pub fn tile_path(settings: &ExportSettings, print_label: &str, slot_id: &str) -> PathBuf {
+    tile_path_with(settings, &settings.file_prefix, print_label, slot_id)
+}
+
+fn tile_path_with(
+    settings: &ExportSettings,
+    prefix: &str,
+    print_label: &str,
+    slot_id: &str,
+) -> PathBuf {
     let ext = match settings.format {
         OutputFormat::Jpeg => "jpg",
         OutputFormat::Png => "png",
     };
-    let name = if settings.file_prefix.is_empty() {
+    let name = if prefix.is_empty() {
         format!("{}.{ext}", sanitize(slot_id))
     } else {
-        format!(
-            "{}_{}.{ext}",
-            sanitize(&settings.file_prefix),
-            sanitize(slot_id)
-        )
+        format!("{}_{}.{ext}", sanitize(prefix), sanitize(slot_id))
     };
     Path::new(&settings.out_dir)
         .join(sanitize(print_label))

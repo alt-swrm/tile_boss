@@ -1,0 +1,377 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'album.dart';
+import 'state.dart';
+
+/// Project plus undo/redo history.
+class ProjectState {
+  const ProjectState({
+    required this.project,
+    this.undo = const [],
+    this.redo = const [],
+  });
+
+  final Project project;
+  final List<Project> undo;
+  final List<Project> redo;
+
+  bool get canUndo => undo.isNotEmpty;
+  bool get canRedo => redo.isNotEmpty;
+}
+
+class ProjectNotifier extends Notifier<ProjectState> {
+  static const _historyLimit = 100;
+
+  /// Snapshot taken when a continuous edit (drag, slider) started.
+  Project? _gestureStart;
+  String? _lastCoalesceKey;
+  DateTime _lastCoalesceAt = DateTime(0);
+
+  @override
+  ProjectState build() => ProjectState(
+    project: Project(
+      template: albumPresets().first,
+      spreads: const [SpreadPlan(groups: [])],
+    ),
+  );
+
+  Project get project => state.project;
+
+  /// Replace the project. With [coalesce], repeated edits with the same key
+  /// within a short time form one undo step (e.g. scroll-wheel zoom).
+  void apply(Project next, {String? coalesce}) {
+    if (_gestureStart != null) {
+      state = ProjectState(project: next, undo: state.undo, redo: state.redo);
+      return;
+    }
+    final now = DateTime.now();
+    final merge =
+        coalesce != null &&
+        coalesce == _lastCoalesceKey &&
+        now.difference(_lastCoalesceAt) < const Duration(milliseconds: 700);
+    _lastCoalesceKey = coalesce;
+    _lastCoalesceAt = now;
+    state = ProjectState(
+      project: next,
+      undo: merge ? state.undo : _push(state.undo, state.project),
+      redo: const [],
+    );
+  }
+
+  /// Start a continuous edit: intermediate [apply] calls are not recorded.
+  void beginGesture() => _gestureStart ??= state.project;
+
+  /// Finish a continuous edit as a single undo step.
+  void endGesture() {
+    final start = _gestureStart;
+    _gestureStart = null;
+    if (start == null || identical(start, state.project)) return;
+    state = ProjectState(
+      project: state.project,
+      undo: _push(state.undo, start),
+      redo: const [],
+    );
+  }
+
+  void undo() {
+    if (!state.canUndo) return;
+    _gestureStart = null;
+    state = ProjectState(
+      project: state.undo.last,
+      undo: state.undo.sublist(0, state.undo.length - 1),
+      redo: [...state.redo, state.project],
+    );
+  }
+
+  void redo() {
+    if (!state.canRedo) return;
+    _gestureStart = null;
+    state = ProjectState(
+      project: state.redo.last,
+      undo: _push(state.undo, state.project),
+      redo: state.redo.sublist(0, state.redo.length - 1),
+    );
+  }
+
+  /// Load a project (clears history).
+  void load(Project p) => state = ProjectState(project: p);
+
+  List<Project> _push(List<Project> list, Project p) {
+    final out = [...list, p];
+    return out.length > _historyLimit
+        ? out.sublist(out.length - _historyLimit)
+        : out;
+  }
+
+  // --- Edits -------------------------------------------------------------
+
+  /// Change the album; pockets that no longer exist are dropped from groups.
+  void setTemplate(AlbumTemplate t, {String? coalesce}) {
+    Set<String>? ids;
+    try {
+      ids = {for (final s in resolveTemplate(template: t).slots) s.id};
+    } catch (_) {
+      ids = null; // invalid while editing: keep groups untouched
+    }
+    final spreads = ids == null
+        ? project.spreads
+        : [
+            for (final s in project.spreads)
+              SpreadPlan(
+                groups: [
+                  for (final g in s.groups)
+                    if (g.slotIds.where(ids.contains).isNotEmpty)
+                      g.copyWith(
+                        slotIds: g.slotIds.where(ids.contains).toList(),
+                      ),
+                ],
+              ),
+          ];
+    apply(
+      Project(template: t, spreads: spreads),
+      coalesce: coalesce,
+    );
+  }
+
+  void addSpread({int? after}) {
+    final i = (after ?? project.spreads.length - 1) + 1;
+    apply(
+      _withSpreads(
+        [...project.spreads]..insert(i, const SpreadPlan(groups: [])),
+      ),
+    );
+  }
+
+  void duplicateSpread(int i) => apply(
+    _withSpreads([...project.spreads]..insert(i + 1, project.spreads[i])),
+  );
+
+  void removeSpread(int i) {
+    final list = [...project.spreads]..removeAt(i);
+    apply(_withSpreads(list.isEmpty ? const [SpreadPlan(groups: [])] : list));
+  }
+
+  void moveSpread(int from, int to) {
+    if (to < 0 || to >= project.spreads.length || from == to) return;
+    final list = [...project.spreads];
+    list.insert(to, list.removeAt(from));
+    apply(_withSpreads(list));
+  }
+
+  /// Put photo [path] over [slotIds] of spread [spread] as a new group
+  /// (the pockets leave any group they were in). Returns the group index.
+  int assignPhoto(
+    int spread,
+    Set<String> slotIds,
+    String path, {
+    GapMode mode = GapMode.window,
+  }) {
+    final groups = _withoutSlots(project.spreads[spread].groups, slotIds);
+    groups.add(
+      ImageGroup(
+        imagePath: path,
+        slotIds: slotIds.toList()..sort(),
+        mode: mode,
+      ),
+    );
+    _setGroups(spread, groups);
+    return groups.length - 1;
+  }
+
+  void clearSlots(int spread, Set<String> slotIds) => _setGroups(
+    spread,
+    _withoutSlots(project.spreads[spread].groups, slotIds),
+  );
+
+  void updateGroup(int spread, int group, ImageGroup g, {String? coalesce}) {
+    final groups = [...project.spreads[spread].groups];
+    groups[group] = g;
+    _setGroups(spread, groups, coalesce: coalesce);
+  }
+
+  /// Placement in Window and Split mode live in different image spaces, so
+  /// switching mode goes back to the auto fit.
+  void setMode(int spread, int group, GapMode mode) {
+    final g = project.spreads[spread].groups[group];
+    if (g.mode == mode) return;
+    updateGroup(spread, group, g.copyWith(mode: mode, placement: null));
+  }
+
+  List<ImageGroup> _withoutSlots(
+    List<ImageGroup> groups,
+    Set<String> slotIds,
+  ) => [
+    for (final g in groups)
+      if (g.slotIds.any((id) => !slotIds.contains(id)))
+        g.copyWith(
+          slotIds: g.slotIds.where((id) => !slotIds.contains(id)).toList(),
+        ),
+  ];
+
+  void _setGroups(int spread, List<ImageGroup> groups, {String? coalesce}) {
+    final list = [...project.spreads];
+    list[spread] = SpreadPlan(groups: groups);
+    apply(_withSpreads(list), coalesce: coalesce);
+  }
+
+  Project _withSpreads(List<SpreadPlan> spreads) =>
+      Project(template: project.template, spreads: spreads);
+}
+
+final projectProvider = NotifierProvider<ProjectNotifier, ProjectState>(
+  ProjectNotifier.new,
+);
+
+/// The album template of the project.
+final templateProvider = Provider<AlbumTemplate>(
+  (ref) => ref.watch(projectProvider).project.template,
+);
+
+/// The current template resolved, or the error explaining why it is invalid.
+final resolvedSpreadProvider =
+    Provider<({ResolvedSpread? spread, String? error})>((ref) {
+      final t = ref.watch(templateProvider);
+      try {
+        return (spread: resolveTemplate(template: t), error: null);
+      } catch (e) {
+        return (spread: null, error: e.toString());
+      }
+    });
+
+/// Editor selection (not part of undo history).
+class EditorState {
+  const EditorState({
+    this.spread = 0,
+    this.selected = const {},
+    this.activeGroup,
+  });
+
+  final int spread;
+  final Set<String> selected;
+  final int? activeGroup;
+
+  EditorState copyWith({
+    int? spread,
+    Set<String>? selected,
+    int? Function()? activeGroup,
+  }) => EditorState(
+    spread: spread ?? this.spread,
+    selected: selected ?? this.selected,
+    activeGroup: activeGroup != null ? activeGroup() : this.activeGroup,
+  );
+}
+
+class EditorNotifier extends Notifier<EditorState> {
+  @override
+  EditorState build() {
+    // Keep indices valid when spreads/groups change (undo, delete...).
+    ref.listen(projectProvider, (_, next) {
+      final spreads = next.project.spreads;
+      final spread = state.spread.clamp(0, spreads.length - 1);
+      final groups = spreads[spread].groups.length;
+      final active = state.activeGroup;
+      if (spread != state.spread || (active != null && active >= groups)) {
+        state = state.copyWith(
+          spread: spread,
+          activeGroup: () => active != null && active < groups ? active : null,
+        );
+      }
+    });
+    return const EditorState();
+  }
+
+  void showSpread(int i) => state = EditorState(spread: i);
+
+  /// Plain click selects one pocket (and its group); [add] toggles it.
+  void tapSlot(String id, {bool add = false}) {
+    final groups = ref
+        .read(projectProvider)
+        .project
+        .spreads[state.spread]
+        .groups;
+    final group = groups.indexWhere((g) => g.slotIds.contains(id));
+    final selected = add
+        ? (state.selected.contains(id)
+              ? ({...state.selected}..remove(id))
+              : {...state.selected, id})
+        : {id};
+    state = state.copyWith(
+      selected: selected,
+      activeGroup: () => group >= 0 ? group : state.activeGroup,
+    );
+  }
+
+  void select(Set<String> ids) => state = state.copyWith(selected: ids);
+
+  void setActiveGroup(int? g) => state = state.copyWith(activeGroup: () => g);
+
+  void clearSelection() => state = state.copyWith(selected: const {});
+}
+
+final editorProvider = NotifierProvider<EditorNotifier, EditorState>(
+  EditorNotifier.new,
+);
+
+/// A group of the current spread with its photo (if loaded) and live info.
+class PlacedGroup {
+  const PlacedGroup({
+    required this.index,
+    required this.group,
+    this.photo,
+    this.info,
+  });
+
+  final int index;
+  final ImageGroup group;
+  final Photo? photo;
+  final GroupInspection? info;
+
+  double? get effectiveDpi => info?.effectiveDpi;
+}
+
+final currentGroupsProvider = Provider<List<PlacedGroup>>((ref) {
+  final project = ref.watch(projectProvider).project;
+  final spreadIndex = ref.watch(editorProvider.select((e) => e.spread));
+  final photos = ref.watch(photoLibraryProvider.select((l) => l.photos));
+  if (ref.watch(resolvedSpreadProvider).spread == null) return const [];
+  final groups =
+      project.spreads[spreadIndex.clamp(0, project.spreads.length - 1)].groups;
+  return [
+    for (final (i, g) in groups.indexed)
+      () {
+        final photo = photos[g.imagePath];
+        GroupInspection? info;
+        if (photo != null) {
+          try {
+            info = inspectGroup(
+              template: project.template,
+              slotIds: g.slotIds,
+              mode: g.mode,
+              placement: g.placement,
+              imageWidth: photo.source.width,
+              imageHeight: photo.source.height,
+            );
+          } catch (_) {}
+        }
+        return PlacedGroup(index: i, group: g, photo: photo, info: info);
+      }(),
+  ];
+});
+
+extension ImageGroupCopy on ImageGroup {
+  ImageGroup copyWith({
+    String? imagePath,
+    List<String>? slotIds,
+    Object? placement = _unset,
+    GapMode? mode,
+  }) => ImageGroup(
+    imagePath: imagePath ?? this.imagePath,
+    slotIds: slotIds ?? this.slotIds,
+    placement: identical(placement, _unset)
+        ? this.placement
+        : placement as Placement?,
+    mode: mode ?? this.mode,
+  );
+}
+
+const _unset = Object();

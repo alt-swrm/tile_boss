@@ -1,0 +1,165 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/album.dart';
+import '../../core/state.dart';
+import '../../core/widgets/glass_card.dart';
+import 'export_panel.dart';
+import 'panels.dart';
+import 'spread_editor.dart';
+import 'spread_strip.dart';
+
+const projectTypes = XTypeGroup(
+  label: 'Tile Boss project',
+  extensions: ['json'],
+);
+
+/// Save the project as JSON.
+Future<void> saveProject(WidgetRef ref) async {
+  final loc = await getSaveLocation(
+    acceptedTypeGroups: const [projectTypes],
+    suggestedName: 'album.tileboss.json',
+  );
+  if (loc == null) return;
+  await File(loc.path)
+      .writeAsString(projectToJson(project: ref.read(projectProvider).project));
+}
+
+/// Load a project JSON and open its photos.
+Future<void> openProject(WidgetRef ref) async {
+  final file = await openFile(acceptedTypeGroups: const [projectTypes]);
+  if (file == null) return;
+  await loadProjectFile(ref, file.path);
+}
+
+Future<void> loadProjectFile(WidgetRef ref, String path) async {
+  final project = projectFromJson(json: await File(path).readAsString());
+  ref.read(projectProvider.notifier).load(project);
+  ref.read(editorProvider.notifier).showSpread(0);
+  final lib = ref.read(photoLibraryProvider.notifier);
+  final paths = {
+    for (final s in project.spreads)
+      for (final g in s.groups) g.imagePath,
+  };
+  for (final p in paths) {
+    await lib.open(p, select: false);
+  }
+}
+
+/// Lay photos over the album's spreads and export them.
+class SpreadsPage extends ConsumerWidget {
+  const SpreadsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:spread, :error) = ref.watch(resolvedSpreadProvider);
+    final groups = ref.watch(currentGroupsProvider);
+    final active = ref.watch(editorProvider.select((e) => e.activeGroup));
+    final activeGroup = active != null && active < groups.length
+        ? groups[active]
+        : null;
+
+    final canvas = GlassCard(
+      padding: const EdgeInsets.all(12),
+      child: spread != null
+          ? SpreadEditor(spread: spread)
+          : Center(child: Text(error ?? '')),
+    );
+
+    final panels = [
+      if (spread != null) SelectionPanel(spread: spread),
+      if (activeGroup != null) ...[
+        const SizedBox(height: 12),
+        GroupPanel(group: activeGroup),
+      ],
+      const SizedBox(height: 12),
+      const ExportPanel(),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        final editor = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Toolbar(),
+            const SizedBox(height: 8),
+            Expanded(child: canvas),
+            const SizedBox(height: 8),
+            const SpreadStrip(),
+          ],
+        );
+        if (c.maxWidth >= 900) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: editor),
+              const SizedBox(width: 16),
+              SizedBox(
+                width: 360,
+                child: SingleChildScrollView(child: Column(children: panels)),
+              ),
+            ],
+          );
+        }
+        return ListView(
+          children: [
+            SizedBox(height: c.maxHeight * 0.75, child: editor),
+            const SizedBox(height: 12),
+            ...panels,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Toolbar extends ConsumerWidget {
+  const _Toolbar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(projectProvider);
+    final current = ref.watch(editorProvider.select((e) => e.spread));
+    final project = ref.read(projectProvider.notifier);
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Spread ${current + 1} of ${state.project.spreads.length}  ·  ${state.project.template.name}',
+              style: Theme.of(context).textTheme.titleSmall,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            key: const Key('undo'),
+            tooltip: 'Undo (Ctrl+Z)',
+            onPressed: state.canUndo ? project.undo : null,
+            icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            key: const Key('redo'),
+            tooltip: 'Redo (Ctrl+Shift+Z)',
+            onPressed: state.canRedo ? project.redo : null,
+            icon: const Icon(Icons.redo),
+          ),
+          const VerticalDivider(),
+          IconButton(
+            tooltip: 'Open project',
+            onPressed: () => openProject(ref),
+            icon: const Icon(Icons.file_open_outlined),
+          ),
+          IconButton(
+            tooltip: 'Save project',
+            onPressed: () => saveProject(ref),
+            icon: const Icon(Icons.save_outlined),
+          ),
+        ],
+      ),
+    );
+  }
+}

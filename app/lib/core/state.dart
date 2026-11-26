@@ -6,7 +6,9 @@ import '../src/rust/api/image.dart';
 import 'album.dart';
 import 'rust_image.dart';
 
-/// Longest side of the on-screen preview decoded from the source photo.
+export 'project.dart';
+
+/// Longest side of the on-screen preview decoded from a source photo.
 const previewMaxSide = 2048;
 
 /// A decoded source photo (full-res stays in Rust) and its GPU preview.
@@ -17,76 +19,100 @@ class Photo {
   final ui.Image preview;
   final int previewMs;
 
+  String get path => source.path;
+
+  String get name => path.split(RegExp(r'[/\\]')).last;
+
   void dispose() {
     source.dispose();
     preview.dispose();
   }
 }
 
-/// Current photo plus loading/error state; a failed open keeps the old photo.
-class PhotoState {
-  const PhotoState({this.photo, this.loading = false, this.error});
+/// Every photo opened in this session, by path.
+class PhotoLibraryState {
+  const PhotoLibraryState({
+    this.photos = const {},
+    this.loading = 0,
+    this.error,
+    this.selected,
+  });
 
-  final Photo? photo;
-  final bool loading;
+  final Map<String, Photo> photos;
+
+  /// Number of photos currently decoding.
+  final int loading;
   final Object? error;
+
+  /// Photo shown on the Photos tab.
+  final String? selected;
+
+  Photo? get selectedPhoto => photos[selected];
 }
 
-class PhotoNotifier extends Notifier<PhotoState> {
-  /// Owned photo (Riverpod forbids reading `state` in onDispose).
-  Photo? _current;
+class PhotoLibrary extends Notifier<PhotoLibraryState> {
+  /// Owned photos (Riverpod forbids reading `state` in onDispose).
+  final _owned = <String, Photo>{};
 
   @override
-  PhotoState build() {
-    ref.onDispose(() => _current?.dispose());
-    return const PhotoState();
+  PhotoLibraryState build() {
+    ref.onDispose(() {
+      for (final p in _owned.values) {
+        p.dispose();
+      }
+      _owned.clear();
+    });
+    return const PhotoLibraryState();
   }
 
-  Future<void> open(String path) async {
-    final previous = _current;
-    state = PhotoState(photo: previous, loading: true);
+  /// Decode [path] unless already open; returns the photo or null on error.
+  Future<Photo?> open(String path, {bool select = true}) async {
+    final existing = _owned[path];
+    if (existing != null) {
+      if (select) state = _copy(selected: path);
+      return existing;
+    }
+    state = _copy(loading: state.loading + 1, error: null);
     try {
       final source = await openImage(path: path);
       final preview = await source.preview(maxSide: previewMaxSide);
       final image = await previewToUiImage(preview);
-      _current = Photo(
+      final photo = Photo(
         source: source,
         preview: image,
         previewMs: preview.elapsedMs,
       );
-      state = PhotoState(photo: _current);
-      previous?.dispose();
+      _owned[path] = photo;
+      state = _copy(
+        loading: state.loading - 1,
+        selected: select ? path : state.selected,
+      );
+      return photo;
     } catch (e) {
-      state = PhotoState(photo: previous, error: e);
+      state = _copy(loading: state.loading - 1, error: e);
+      return null;
     }
   }
+
+  void select(String path) => state = _copy(selected: path);
+
+  PhotoLibraryState _copy({
+    int? loading,
+    Object? error = _keep,
+    String? selected,
+  }) => PhotoLibraryState(
+    photos: Map.unmodifiable(_owned),
+    loading: loading ?? state.loading,
+    error: identical(error, _keep) ? state.error : error,
+    selected: selected ?? state.selected,
+  );
 }
 
-final photoProvider = NotifierProvider<PhotoNotifier, PhotoState>(
-  PhotoNotifier.new,
+const _keep = Object();
+
+final photoLibraryProvider = NotifierProvider<PhotoLibrary, PhotoLibraryState>(
+  PhotoLibrary.new,
 );
-
-class TemplateNotifier extends Notifier<AlbumTemplate> {
-  @override
-  AlbumTemplate build() => albumPresets().first;
-
-  void set(AlbumTemplate t) => state = t;
-}
-
-final templateProvider = NotifierProvider<TemplateNotifier, AlbumTemplate>(
-  TemplateNotifier.new,
-);
-
-/// The current template resolved, or the error explaining why it is invalid.
-final resolvedSpreadProvider =
-    Provider<({ResolvedSpread? spread, String? error})>((ref) {
-      final t = ref.watch(templateProvider);
-      try {
-        return (spread: resolveTemplate(template: t), error: null);
-      } catch (e) {
-        return (spread: null, error: e.toString());
-      }
-    });
 
 class ExportSettingsNotifier extends Notifier<ExportSettings> {
   @override
@@ -99,55 +125,6 @@ final exportSettingsProvider =
     NotifierProvider<ExportSettingsNotifier, ExportSettings>(
       ExportSettingsNotifier.new,
     );
-
-class GapModeNotifier extends Notifier<GapMode> {
-  @override
-  GapMode build() => GapMode.window;
-
-  void set(GapMode m) => state = m;
-}
-
-final gapModeProvider = NotifierProvider<GapModeNotifier, GapMode>(
-  GapModeNotifier.new,
-);
-
-/// Photo laid over every pocket of the spread (single group for now).
-class PlacedPhoto {
-  const PlacedPhoto({
-    required this.photo,
-    required this.slotIds,
-    required this.mappings,
-    required this.placement,
-  });
-
-  final Photo photo;
-  final List<String> slotIds;
-  final List<TileMapping> mappings;
-  final Placement placement;
-
-  double get effectiveDpi => 25.4 / placement.mmPerPx;
-}
-
-final placedPhotoProvider = Provider<PlacedPhoto?>((ref) {
-  final photo = ref.watch(photoProvider).photo;
-  final spread = ref.watch(resolvedSpreadProvider).spread;
-  if (photo == null || spread == null) return null;
-  final template = ref.watch(templateProvider);
-  final mode = ref.watch(gapModeProvider);
-  final ids = [for (final s in spread.slots) s.id];
-  return PlacedPhoto(
-    photo: photo,
-    slotIds: ids,
-    mappings: tileMappings(template: template, slotIds: ids, mode: mode),
-    placement: autoPlacement(
-      template: template,
-      slotIds: ids,
-      mode: mode,
-      imageWidth: photo.source.width,
-      imageHeight: photo.source.height,
-    ),
-  );
-});
 
 extension ExportSettingsCopy on ExportSettings {
   ExportSettings copyWith({
