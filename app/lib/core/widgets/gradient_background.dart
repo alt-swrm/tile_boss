@@ -24,10 +24,11 @@ class GradientBackground extends ConsumerStatefulWidget {
   static const period = Duration(seconds: 48);
 
   /// Drift updates per second. Each one makes Flutter render a whole frame
-  /// (re-blurring every glass card), so this is deliberately low: an
-  /// AnimationController would render at the display's refresh rate
-  /// (60–165 Hz), which kept GPUs busy at 100% (NVIDIA: ~95% and 4 GB).
-  static const updatesPerSecond = 12;
+  /// and GTK/the compositor redraw the window, a fixed GPU cost whatever is
+  /// drawn, so this is deliberately low. (An AnimationController would
+  /// render at the display's refresh rate, 60–165 Hz.) The drift is slow
+  /// enough that 6 steps a second still read as motion.
+  static const updatesPerSecond = 6;
 
   @override
   ConsumerState<GradientBackground> createState() =>
