@@ -9,8 +9,10 @@
 # the app and moves on. A summary table is printed at the end.
 #
 # Usage: tool/gpu_stress.sh [--minutes N] [--runs K] [--dir PHOTOS] [--hang-secs S] [--xvfb] [CONFIG...]
-#   CONFIG: default | nothread | skia | nvidia   (default: all four)
-#     default   as shipped (Impeller GLES on Mesa)
+#   CONFIG: default | ccs | nothread | skia | nvidia   (default: default + ccs)
+#     default   as shipped (Impeller GLES on Mesa, runner sets INTEL_DEBUG=noccs)
+#     ccs       CCS compression back on (TB_KEEP_CCS=1): the iris aux-map
+#               deadlock the runner works around; should freeze
 #     nothread  GALLIUM_THREAD=0 (Mesa threaded context off)
 #     skia      Skia renderer instead of Impeller
 #     nvidia    render on the NVIDIA GPU (PRIME offload)
@@ -33,12 +35,12 @@ while [ $# -gt 0 ]; do
     --hang-secs) HANG_SECS="$2"; shift ;;
     --xvfb) XVFB=1 ;;
     -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    default|nothread|skia|nvidia) CONFIGS+=("$1") ;;
+    default|ccs|nothread|skia|nvidia) CONFIGS+=("$1") ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
 done
-[ ${#CONFIGS[@]} -gt 0 ] || CONFIGS=(default nothread skia nvidia)
+[ ${#CONFIGS[@]} -gt 0 ] || CONFIGS=(default ccs)
 if [ $XVFB -eq 0 ] && [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
   echo "no display: run from your desktop session (or --xvfb to test the script)" >&2
   exit 2
@@ -59,6 +61,7 @@ RESULTS=()
 config_env() {
   case "$1" in
     default) echo "" ;;
+    ccs) echo "TB_KEEP_CCS=1" ;;
     nothread) echo "GALLIUM_THREAD=0" ;;
     skia) echo "" ;; # renderer flag, see run_flags
     nvidia) echo "__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json" ;;
