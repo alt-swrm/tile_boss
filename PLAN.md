@@ -163,7 +163,11 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
    pinch/rotate placement, zoom & rotation sliders, multiple spreads, undo/redo,
    project save/load (JSON), shared Rust image cache, assembled preview built
    from exported files + `assembly/*.png` maps (also for calibration).
-5. **Template editor UI** — measurement form, schematic, nudges, presets library.
+5. ✅ **Template editor UI** — columns/pockets editor (add, remove, reorder,
+   orientation, print size incl. custom), right page None/Same/Mirror/Custom
+   (custom edited separately), slider + exact mm fields, per-side hidden edge,
+   per-pocket hidden-edge override and nudges, template library (saved in app
+   support dir) with import/export.
 6. **Design pass** — gradient/glass theme, animations, dark mode.
 7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
 8. **Extras** — Split mode UI, freeform slots, HEIC, Windows/macOS.
