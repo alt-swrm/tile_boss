@@ -1,6 +1,7 @@
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/file_dialogs.dart';
 
 import '../../core/album.dart';
 import '../../core/state.dart';
@@ -40,7 +41,12 @@ class _ExportPanelState extends ConsumerState<ExportPanel> {
       ref.read(exportSettingsProvider.notifier).set(s);
 
   Future<void> _chooseFolder() async {
-    final dir = await getDirectoryPath(confirmButtonText: 'Export here');
+    final dir = await FileDialogs.directory(
+      ref,
+      DialogKind.export,
+      current: ref.read(exportSettingsProvider).outDir,
+      confirmButtonText: 'Export here',
+    );
     if (dir != null) {
       _setSettings(ref.read(exportSettingsProvider).copyWith(outDir: dir));
     }

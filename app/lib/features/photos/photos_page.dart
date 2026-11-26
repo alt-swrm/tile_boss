@@ -2,6 +2,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/file_dialogs.dart';
+
 import '../../core/state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/info_chip.dart';
@@ -14,7 +16,9 @@ const imageTypes = XTypeGroup(
 
 /// Pick photos (several at once) and open them in the library.
 Future<void> pickPhotos(WidgetRef ref) async {
-  final files = await openFiles(acceptedTypeGroups: const [imageTypes]);
+  final files = await FileDialogs.openFiles(ref, DialogKind.photos, const [
+    imageTypes,
+  ]);
   final lib = ref.read(photoLibraryProvider.notifier);
   for (final (i, f) in files.indexed) {
     await lib.open(f.path, select: i == 0);

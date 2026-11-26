@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/file_dialogs.dart';
 
 import '../../core/album.dart';
 import '../../core/state.dart';
@@ -23,7 +24,9 @@ class SelectionPanel extends ConsumerWidget {
   Future<void> _assign(WidgetRef ref, String? path) async {
     final editor = ref.read(editorProvider);
     if (path == null) {
-      final file = await openFile(acceptedTypeGroups: const [imageTypes]);
+      final file = await FileDialogs.openFile(ref, DialogKind.photos, const [
+        imageTypes,
+      ]);
       if (file == null) return;
       path = file.path;
     }

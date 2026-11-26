@@ -4,6 +4,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/file_dialogs.dart';
+
 import '../../core/album.dart';
 import '../../core/state.dart';
 import '../../core/widgets/appear.dart';
@@ -20,10 +22,9 @@ const projectTypes = XTypeGroup(
 
 /// Save the project as JSON.
 Future<void> saveProject(WidgetRef ref) async {
-  final loc = await getSaveLocation(
-    acceptedTypeGroups: const [projectTypes],
-    suggestedName: 'album.tileboss.json',
-  );
+  final loc = await FileDialogs.saveLocation(ref, DialogKind.project, const [
+    projectTypes,
+  ], suggestedName: 'album.tileboss.json');
   if (loc == null) return;
   await File(loc.path)
       .writeAsString(projectToJson(project: ref.read(projectProvider).project));
@@ -31,7 +32,9 @@ Future<void> saveProject(WidgetRef ref) async {
 
 /// Load a project JSON and open its photos.
 Future<void> openProject(WidgetRef ref) async {
-  final file = await openFile(acceptedTypeGroups: const [projectTypes]);
+  final file = await FileDialogs.openFile(ref, DialogKind.project, const [
+    projectTypes,
+  ]);
   if (file == null) return;
   await loadProjectFile(ref, file.path);
 }
