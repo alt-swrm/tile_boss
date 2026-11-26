@@ -22,35 +22,47 @@ const projectTypes = XTypeGroup(
 
 /// Save the project as JSON.
 Future<void> saveProject(WidgetRef ref) async {
+  // Read providers before awaiting: the calling widget may be rebuilt while
+  // the dialog is open, and its `ref` is then unusable.
+  final project = ref.read(projectProvider).project;
   final loc = await FileDialogs.saveLocation(ref, DialogKind.project, const [
     projectTypes,
   ], suggestedName: 'album.tileboss.json');
   if (loc == null) return;
-  await File(loc.path)
-      .writeAsString(projectToJson(project: ref.read(projectProvider).project));
+  await File(loc.path).writeAsString(projectToJson(project: project));
 }
 
 /// Load a project JSON and open its photos.
 Future<void> openProject(WidgetRef ref) async {
+  final load = projectLoader(ref);
   final file = await FileDialogs.openFile(ref, DialogKind.project, const [
     projectTypes,
   ]);
   if (file == null) return;
-  await loadProjectFile(ref, file.path);
+  await load(file.path);
 }
 
-Future<void> loadProjectFile(WidgetRef ref, String path) async {
-  final project = projectFromJson(json: await File(path).readAsString());
-  ref.read(projectProvider.notifier).load(project);
-  ref.read(editorProvider.notifier).showSpread(0);
+Future<void> loadProjectFile(WidgetRef ref, String path) =>
+    projectLoader(ref)(path);
+
+/// Reads the providers now, so the returned loader still works after awaits
+/// (when the widget that owned `ref` may be gone).
+Future<void> Function(String path) projectLoader(WidgetRef ref) {
+  final projects = ref.read(projectProvider.notifier);
+  final editor = ref.read(editorProvider.notifier);
   final lib = ref.read(photoLibraryProvider.notifier);
-  final paths = {
-    for (final s in project.spreads)
-      for (final g in s.groups) g.imagePath,
+  return (path) async {
+    final project = projectFromJson(json: await File(path).readAsString());
+    projects.load(project);
+    editor.showSpread(0);
+    final paths = {
+      for (final s in project.spreads)
+        for (final g in s.groups) g.imagePath,
+    };
+    for (final p in paths) {
+      await lib.open(p, select: false);
+    }
   };
-  for (final p in paths) {
-    await lib.open(p, select: false);
-  }
 }
 
 /// Lay photos over the album's spreads and export them.

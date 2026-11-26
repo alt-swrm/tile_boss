@@ -26,7 +26,12 @@ class SelectionPanel extends ConsumerWidget {
     WidgetRef ref,
     String? path,
   ) async {
+    // Read providers before awaiting: this widget may be rebuilt while the
+    // picker is open, and its `ref` is then unusable.
     final editor = ref.read(editorProvider);
+    final library = ref.read(photoLibraryProvider.notifier);
+    final project = ref.read(projectProvider.notifier);
+    final editorNotifier = ref.read(editorProvider.notifier);
     if (path == null) {
       final picked = await FileDialogs.pickPhotos(context, ref, const [
         imageTypes,
@@ -34,14 +39,10 @@ class SelectionPanel extends ConsumerWidget {
       if (picked.isEmpty) return;
       path = picked.first;
     }
-    final photo = await ref
-        .read(photoLibraryProvider.notifier)
-        .open(path, select: false);
+    final photo = await library.open(path, select: false);
     if (photo == null) return;
-    final g = ref
-        .read(projectProvider.notifier)
-        .assignPhoto(editor.spread, editor.selected, path);
-    ref.read(editorProvider.notifier).setActiveGroup(g);
+    final g = project.assignPhoto(editor.spread, editor.selected, path);
+    editorNotifier.setActiveGroup(g);
   }
 
   @override

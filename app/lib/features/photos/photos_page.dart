@@ -11,7 +11,17 @@ import '../../core/widgets/info_chip.dart';
 
 const imageTypes = XTypeGroup(
   label: 'Images',
-  extensions: ['jpg', 'jpeg', 'png', 'webp', 'tif', 'tiff', 'heic', 'heif', 'hif'],
+  extensions: [
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'tif',
+    'tiff',
+    'heic',
+    'heif',
+    'hif',
+  ],
   mimeTypes: [
     'image/jpeg',
     'image/png',
@@ -27,8 +37,11 @@ const _sideLibraryWidth = 860.0;
 
 /// Pick photos (several at once) and open them in the library.
 Future<void> pickPhotos(BuildContext context, WidgetRef ref) async {
-  final paths = await FileDialogs.pickPhotos(context, ref, const [imageTypes]);
+  // Read providers before awaiting: the page may be rebuilt (e.g. the window
+  // resized across a layout breakpoint) while the picker is open, and its
+  // `ref` is then unusable.
   final lib = ref.read(photoLibraryProvider.notifier);
+  final paths = await FileDialogs.pickPhotos(context, ref, const [imageTypes]);
   for (final (i, p) in paths.indexed) {
     await lib.open(p, select: i == 0);
   }
@@ -42,6 +55,7 @@ Future<void> removePhoto(
   String path,
 ) async {
   final project = ref.read(projectProvider.notifier);
+  final library = ref.read(photoLibraryProvider.notifier);
   final used = project.spreadsUsing(path);
   if (used.isNotEmpty) {
     final name = path.split(RegExp(r'[/\\]')).last;
@@ -70,7 +84,7 @@ Future<void> removePhoto(
     if (ok != true) return;
     project.removePhotoEverywhere(path);
   }
-  ref.read(photoLibraryProvider.notifier).remove(path);
+  library.remove(path);
 }
 
 /// Photo library: everything opened this session, one shown large.

@@ -48,7 +48,7 @@ class _ExportPanelState extends ConsumerState<ExportPanel> {
       current: ref.read(exportSettingsProvider).outDir,
       confirmButtonText: 'Export here',
     );
-    if (dir != null) {
+    if (dir != null && mounted) {
       _setSettings(ref.read(exportSettingsProvider).copyWith(outDir: dir));
     }
   }

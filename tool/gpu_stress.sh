@@ -18,6 +18,8 @@
 #     nvidia    render on the NVIDIA GPU (PRIME offload)
 #   --dir     folder of photos to browse (default: 150 generated photos)
 #   --xvfb    run on a virtual display (llvmpipe; only to check this script)
+#   --max-rss-gb  stop a run when the app uses more memory than this
+#             (default 8), so the system never runs low on memory
 
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,6 +27,7 @@ MINUTES=5
 RUNS=1
 DIR=""
 HANG_SECS=10
+MAX_RSS_GB=8
 XVFB=0
 CONFIGS=()
 while [ $# -gt 0 ]; do
@@ -33,6 +36,7 @@ while [ $# -gt 0 ]; do
     --runs) RUNS="$2"; shift ;;
     --dir) DIR="$2"; shift ;;
     --hang-secs) HANG_SECS="$2"; shift ;;
+    --max-rss-gb) MAX_RSS_GB="$2"; shift ;;
     --xvfb) XVFB=1 ;;
     -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     default|ccs|nothread|skia|nvidia) CONFIGS+=("$1") ;;
@@ -156,6 +160,11 @@ run_one() {
     fi
     if [ ! -d "/proc/$app" ]; then
       verdict="crash"; detail="app process vanished"
+      break
+    fi
+    local rss_kb; rss_kb="$(awk '/^VmRSS/{print $2}' "/proc/$app/status" 2>/dev/null)"
+    if [ "${rss_kb:-0}" -gt $((MAX_RSS_GB * 1024 * 1024)) ]; then
+      verdict="memory"; detail="RSS $((rss_kb / 1024)) MB > ${MAX_RSS_GB} GB, stopped"
       break
     fi
     now="$(ctxt "$app")"
