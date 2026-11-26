@@ -9,6 +9,7 @@ import '../../core/album.dart';
 import '../../core/state.dart';
 import '../../src/rust/api/browse.dart';
 import '../../src/rust/browse.dart';
+import '../../core/widgets/error_details.dart';
 import 'thumbnail_cache.dart';
 
 enum _Sort { name, date }
@@ -231,10 +232,10 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            'Cannot open this folder:\n$_error',
-            textAlign: TextAlign.center,
-            style: text.bodyMedium,
+          child: ErrorDetails(
+            title: 'Cannot open this folder',
+            error: _error!,
+            subject: _listing?.path,
           ),
         ),
       );
@@ -609,9 +610,13 @@ class _ThumbTileState extends ConsumerState<_ThumbTile> {
                             ),
                             child: Center(
                               child: _failed
-                                  ? Icon(
-                                      Icons.broken_image_outlined,
-                                      color: scheme.outline,
+                                  ? Tooltip(
+                                      message:
+                                          'Cannot decode: click for details',
+                                      child: Icon(
+                                        Icons.broken_image_outlined,
+                                        color: scheme.outline,
+                                      ),
                                     )
                                   : const SizedBox.square(
                                       dimension: 18,
@@ -692,7 +697,11 @@ class _PreviewPane extends ConsumerWidget {
           builder: (context, snap) {
             final info = snap.data;
             if (snap.hasError) {
-              return Text('Cannot read: ${snap.error}', style: text.bodySmall);
+              return ErrorDetails(
+                title: 'Cannot read photo info',
+                error: snap.error!,
+                subject: e.path,
+              );
             }
             if (info == null) {
               return const LinearProgressIndicator(minHeight: 2);
@@ -772,6 +781,7 @@ class _BigPreview extends ConsumerStatefulWidget {
 
 class _BigPreviewState extends ConsumerState<_BigPreview> {
   ui.Image? _img;
+  Object? _error;
 
   @override
   void initState() {
@@ -784,7 +794,12 @@ class _BigPreviewState extends ConsumerState<_BigPreview> {
           if (!mounted) {
             img?.dispose();
           } else {
-            setState(() => _img = img);
+            setState(() {
+              _img = img;
+              _error = img == null
+                  ? ref.read(thumbnailCacheProvider).errorFor(e.path)
+                  : null;
+            });
           }
         });
   }
@@ -798,7 +813,15 @@ class _BigPreviewState extends ConsumerState<_BigPreview> {
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(16),
-    child: _img == null
+    child: _error != null
+        ? SingleChildScrollView(
+            child: ErrorDetails(
+              title: 'Cannot decode photo',
+              error: _error!,
+              subject: widget.entry.path,
+            ),
+          )
+        : _img == null
         ? const Center(child: CircularProgressIndicator())
         : RawImage(
             key: const Key('browser-big-preview'),

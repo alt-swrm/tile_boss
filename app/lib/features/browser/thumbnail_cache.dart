@@ -21,6 +21,7 @@ class ThumbnailCache {
   // Map literals keep insertion order (LinkedHashMap): oldest first.
   final _images = <String, ui.Image>{};
   final _pending = <String, Future<ui.Image?>>{};
+  final _errors = <String, Object>{};
   final _waiting = <_Job>[];
   int _running = 0;
   bool _disposed = false;
@@ -95,17 +96,22 @@ class ThumbnailCache {
         return;
       }
       _images[job.key] = img;
+      _errors.remove(job.path);
       while (_images.length > capacity) {
         final oldest = _images.keys.first;
         _images.remove(oldest)!.dispose();
       }
       job.done.complete(img);
-    } catch (_) {
+    } catch (e) {
+      _errors[job.path] = e;
       job.done.complete(null);
     } finally {
       _pending.remove(job.key);
     }
   }
+
+  /// Why the last thumbnail of [path] failed, if it did.
+  Object? errorFor(String path) => _errors[path];
 
   int get length => _images.length;
 

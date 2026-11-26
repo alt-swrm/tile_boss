@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/file_dialogs.dart';
 
 import '../../core/state.dart';
+import '../../core/widgets/error_details.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/info_chip.dart';
 
@@ -160,12 +161,7 @@ class PhotosPage extends ConsumerWidget {
         if (lib.error != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              lib.error.toString(),
-              style: text.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
+            child: ErrorDetails(title: 'Cannot open photo', error: lib.error!),
           ),
         const SizedBox(height: 12),
         SizedBox(height: 104, child: library),

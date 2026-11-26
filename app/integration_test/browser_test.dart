@@ -151,4 +151,49 @@ void main() {
       () => file.readAsStringSync().contains('"builtIn": true'),
     );
   });
+
+  testWidgets('undecodable photo shows an error whose report can be copied', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    const root = Key('root');
+    final container = await pumpApp(tester, root);
+    final dir = (await tester.runAsync(
+      () => createTempDir('tile_boss_broken'),
+    ))!;
+    File('${dir.path}/broken.jpg').writeAsStringSync('this is not a jpeg');
+    container.read(pickerSettingsProvider.notifier).set(const PickerSettings());
+    container
+        .read(lastDirsProvider.notifier)
+        .remember(DialogKind.photos, dir.path, isDirectory: true);
+
+    await tester.tap(find.byKey(const Key('open-photo')));
+    await pumpUntil(tester, find.byTooltip('Cannot decode: click for details'));
+    await tester.tap(find.byKey(const Key('thumb-pending:broken.jpg')));
+    await pumpUntil(tester, find.byKey(const Key('copy-error')));
+    await maybeScreenshot(tester, root, 'browser_error');
+
+    await tester.tap(find.byKey(const Key('copy-error')).first);
+    await tester.pump();
+    expect(copied, contains('broken.jpg'));
+    expect(copied, contains('Tile Boss (core v'));
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
 }

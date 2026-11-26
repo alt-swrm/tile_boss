@@ -5,6 +5,7 @@ import '../../core/file_dialogs.dart';
 
 import '../../core/album.dart';
 import '../../core/state.dart';
+import '../../core/widgets/error_details.dart';
 import '../../core/widgets/glass_card.dart';
 import 'assembly.dart';
 
@@ -245,10 +246,7 @@ class _ExportPanelState extends ConsumerState<ExportPanel> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                _error!,
-                style: text.bodySmall?.copyWith(color: scheme.error),
-              ),
+              child: ErrorDetails(title: 'Export failed', error: _error!),
             ),
         ],
       ),
