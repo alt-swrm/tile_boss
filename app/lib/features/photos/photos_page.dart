@@ -15,13 +15,11 @@ const imageTypes = XTypeGroup(
 );
 
 /// Pick photos (several at once) and open them in the library.
-Future<void> pickPhotos(WidgetRef ref) async {
-  final files = await FileDialogs.openFiles(ref, DialogKind.photos, const [
-    imageTypes,
-  ]);
+Future<void> pickPhotos(BuildContext context, WidgetRef ref) async {
+  final paths = await FileDialogs.pickPhotos(context, ref, const [imageTypes]);
   final lib = ref.read(photoLibraryProvider.notifier);
-  for (final (i, f) in files.indexed) {
-    await lib.open(f.path, select: i == 0);
+  for (final (i, p) in paths.indexed) {
+    await lib.open(p, select: i == 0);
   }
 }
 
@@ -124,7 +122,7 @@ class PhotosPage extends ConsumerWidget {
             ),
           FilledButton.icon(
             key: const Key('open-photo'),
-            onPressed: () => pickPhotos(ref),
+            onPressed: () => pickPhotos(context, ref),
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: const Text('Add photos'),
           ),

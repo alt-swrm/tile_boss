@@ -1,0 +1,154 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tile_boss/app.dart';
+import 'package:tile_boss/core/debug.dart';
+import 'package:tile_boss/core/file_dialogs.dart';
+import 'package:tile_boss/core/state.dart';
+
+import 'support.dart';
+
+void main() {
+  setUpIntegration();
+
+  Future<ProviderContainer> pumpApp(WidgetTester tester, Key root) async {
+    await tester.binding.setSurfaceSize(const Size(1500, 950));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: root,
+        child: UncontrolledProviderScope(
+          container: container,
+          child: const TileBossApp(),
+        ),
+      ),
+    );
+    return container;
+  }
+
+  testWidgets(
+    'built-in browser: folders, thumbnails, preview, multi-select, open',
+    (tester) async {
+      const root = Key('root');
+      final container = await pumpApp(tester, root);
+      final dir = (await tester.runAsync(
+        () => createTempDir('tile_boss_browse'),
+      ))!;
+      final trip = Directory('${dir.path}/trip')..createSync();
+      await tester.runAsync(() async {
+        await writeTestPng(1500, 1000, path: '${dir.path}/c.png');
+        await writeTestPng(600, 400, path: '${trip.path}/a.png');
+        await writeTestPng(600, 400, path: '${trip.path}/b.png');
+        File('${trip.path}/notes.txt').writeAsStringSync('not a photo');
+      });
+      container
+          .read(pickerSettingsProvider.notifier)
+          .set(const PickerSettings());
+      container
+          .read(lastDirsProvider.notifier)
+          .remember(DialogKind.photos, dir.path, isDirectory: true);
+
+      // Add photos opens the built-in browser in the remembered folder.
+      await tester.tap(find.byKey(const Key('open-photo')));
+      await pumpUntil(tester, find.byKey(const Key('photo-browser')));
+      await pumpUntil(tester, find.byKey(const Key('thumb:c.png')));
+      expect(find.byKey(const Key('folder:trip')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('folder:trip')));
+      await pumpUntil(tester, find.byKey(const Key('thumb:b.png')));
+      expect(find.text('notes.txt'), findsNothing);
+
+      // Click focuses + previews; Ctrl+click adds.
+      await tester.tap(find.byKey(const Key('thumb:a.png')));
+      await pumpUntil(tester, find.byKey(const Key('browser-dims')));
+      expect(find.textContaining('600 × 400'), findsOneWidget);
+      await pumpUntil(tester, find.byKey(const Key('browser-big-preview')));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.tap(find.byKey(const Key('thumb:b.png')));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(find.text('2 selected'), findsOneWidget);
+      await maybeScreenshot(tester, root, 'photo_browser');
+
+      await tester.tap(find.byKey(const Key('browser-open')));
+      await pumpUntilTrue(
+        tester,
+        () => container.read(photoLibraryProvider).photos.length == 2,
+      );
+      await tester.pumpAndSettle(); // dialog close animation
+      expect(find.byKey(const Key('photo-browser')), findsNothing);
+      expect(
+        container
+            .read(photoLibraryProvider)
+            .photos
+            .keys
+            .map((p) => p.split('/').last)
+            .toSet(),
+        {'a.png', 'b.png'},
+      );
+      expect(
+        container.read(lastDirsProvider.notifier).of(DialogKind.photos),
+        trip.path,
+      );
+
+      // Reopens in trip/; double-click opens a single photo.
+      await tester.tap(find.byKey(const Key('open-photo')));
+      await pumpUntil(tester, find.byKey(const Key('thumb:a.png')));
+      await tester.tap(find.byKey(const Key('thumb:a.png')));
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(find.byKey(const Key('thumb:a.png')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('photo-browser')), findsNothing);
+
+      // Up goes to the parent folder; Cancel returns nothing.
+      await tester.tap(find.byKey(const Key('open-photo')));
+      await pumpUntil(tester, find.byKey(const Key('photo-browser')));
+      await pumpUntil(tester, find.byKey(const Key('thumb:a.png')));
+      await tester.tap(find.byKey(const Key('browser-up')));
+      await pumpUntil(tester, find.byKey(const Key('folder:trip')));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(container.read(photoLibraryProvider).photos, hasLength(2));
+    },
+  );
+
+  testWidgets('settings page: picker options persist', (tester) async {
+    const root = Key('root');
+    final container = await pumpApp(tester, root);
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-page')), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('thumb-size')),
+        matching: find.text('L'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System dialog'));
+    await tester.pumpAndSettle();
+    expect(container.read(pickerSettingsProvider).builtIn, isFalse);
+    expect(container.read(pickerSettingsProvider).thumbSize, ThumbSize.large);
+    await maybeScreenshot(tester, root, 'settings');
+
+    final file = File('${debugAppDataDir!.path}/settings.json');
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains('"builtIn": false'),
+    );
+    expect(file.readAsStringSync(), contains('"thumbSize": "large"'));
+
+    // Back to defaults for other tests sharing the app data dir.
+    container.read(pickerSettingsProvider.notifier).set(const PickerSettings());
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains('"builtIn": true'),
+    );
+  });
+}

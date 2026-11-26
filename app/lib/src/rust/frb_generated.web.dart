@@ -7,9 +7,11 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/app.dart';
+import 'api/browse.dart';
 import 'api/export.dart';
 import 'api/image.dart';
 import 'api/layout.dart';
+import 'browse.dart';
 import 'compose.dart';
 
 import 'dart:async';
@@ -72,6 +74,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AssemblyTile dco_decode_assembly_tile(dynamic raw);
 
   @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
   AlbumTemplate dco_decode_box_autoadd_album_template(dynamic raw);
 
   @protected
@@ -102,6 +107,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Composition dco_decode_composition(dynamic raw);
 
   @protected
+  DirEntry dco_decode_dir_entry(dynamic raw);
+
+  @protected
+  DirListing dco_decode_dir_listing(dynamic raw);
+
+  @protected
   ExportEvent dco_decode_export_event(dynamic raw);
 
   @protected
@@ -126,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
   ImageGroup dco_decode_image_group(dynamic raw);
 
   @protected
@@ -139,6 +153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AssemblyTile> dco_decode_list_assembly_tile(dynamic raw);
+
+  @protected
+  List<DirEntry> dco_decode_list_dir_entry(dynamic raw);
 
   @protected
   List<ExportedFile> dco_decode_list_exported_file(dynamic raw);
@@ -171,6 +188,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TileMapping> dco_decode_list_tile_mapping(dynamic raw);
 
   @protected
+  List<UserPlace> dco_decode_list_user_place(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
   ExportReport? dco_decode_opt_box_autoadd_export_report(dynamic raw);
 
   @protected
@@ -193,6 +216,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PageSide dco_decode_page_side(dynamic raw);
+
+  @protected
+  PhotoInfo dco_decode_photo_info(dynamic raw);
 
   @protected
   Placement dco_decode_placement(dynamic raw);
@@ -240,10 +266,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_u_32(dynamic raw);
 
   @protected
+  BigInt dco_decode_u_64(dynamic raw);
+
+  @protected
   int dco_decode_u_8(dynamic raw);
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  UserPlace dco_decode_user_place(dynamic raw);
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
@@ -287,6 +319,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AssemblyTile sse_decode_assembly_tile(SseDeserializer deserializer);
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
   AlbumTemplate sse_decode_box_autoadd_album_template(
     SseDeserializer deserializer,
   );
@@ -323,6 +358,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Composition sse_decode_composition(SseDeserializer deserializer);
 
   @protected
+  DirEntry sse_decode_dir_entry(SseDeserializer deserializer);
+
+  @protected
+  DirListing sse_decode_dir_listing(SseDeserializer deserializer);
+
+  @protected
   ExportEvent sse_decode_export_event(SseDeserializer deserializer);
 
   @protected
@@ -347,6 +388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
   ImageGroup sse_decode_image_group(SseDeserializer deserializer);
 
   @protected
@@ -364,6 +408,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AssemblyTile> sse_decode_list_assembly_tile(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<DirEntry> sse_decode_list_dir_entry(SseDeserializer deserializer);
 
   @protected
   List<ExportedFile> sse_decode_list_exported_file(
@@ -402,6 +449,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TileMapping> sse_decode_list_tile_mapping(SseDeserializer deserializer);
 
   @protected
+  List<UserPlace> sse_decode_list_user_place(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
   ExportReport? sse_decode_opt_box_autoadd_export_report(
     SseDeserializer deserializer,
   );
@@ -428,6 +481,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PageSide sse_decode_page_side(SseDeserializer deserializer);
+
+  @protected
+  PhotoInfo sse_decode_photo_info(SseDeserializer deserializer);
 
   @protected
   Placement sse_decode_placement(SseDeserializer deserializer);
@@ -475,19 +531,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer);
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UserPlace sse_decode_user_place(SseDeserializer deserializer);
+
+  @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
   VAlign sse_decode_v_align(SseDeserializer deserializer);
-
-  @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -530,6 +589,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_assembly_tile(AssemblyTile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_album_template(
@@ -580,6 +642,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_composition(Composition self, SseSerializer serializer);
 
   @protected
+  void sse_encode_dir_entry(DirEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dir_listing(DirListing self, SseSerializer serializer);
+
+  @protected
   void sse_encode_export_event(ExportEvent self, SseSerializer serializer);
 
   @protected
@@ -610,6 +678,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_image_group(ImageGroup self, SseSerializer serializer);
 
   @protected
@@ -629,6 +700,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<AssemblyTile> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_dir_entry(List<DirEntry> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_exported_file(
@@ -688,6 +762,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_user_place(
+    List<UserPlace> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_export_report(
     ExportReport? self,
     SseSerializer serializer,
@@ -725,6 +808,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_page_side(PageSide self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_photo_info(PhotoInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_placement(Placement self, SseSerializer serializer);
@@ -778,19 +864,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
+  void sse_encode_user_place(UserPlace self, SseSerializer serializer);
+
+  @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_v_align(VAlign self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class

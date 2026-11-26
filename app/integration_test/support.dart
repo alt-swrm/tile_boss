@@ -56,7 +56,7 @@ Future<void> maybeScreenshot(WidgetTester tester, Key key, String name) async {
 
 /// Render a test photo (sky gradient, sun, diagonal stripes) as a PNG file so
 /// continuity across pockets is easy to judge in screenshots.
-Future<String> writeTestPng(int width, int height) async {
+Future<String> writeTestPng(int width, int height, {String? path}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   final size = Size(width.toDouble(), height.toDouble());
@@ -88,8 +88,9 @@ Future<String> writeTestPng(int width, int height) async {
   final image = await recorder.endRecording().toImage(width, height);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
-  final dir = await createTempDir('tile_boss_test');
-  final file = File('${dir.path}/sample.png');
+  final file = File(
+    path ?? '${(await createTempDir('tile_boss_test')).path}/sample.png',
+  );
   await file.writeAsBytes(bytes!.buffer.asUint8List());
   return file.path;
 }

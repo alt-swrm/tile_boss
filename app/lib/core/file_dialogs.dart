@@ -3,7 +3,11 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:file_selector/file_selector.dart'
     show FileSaveLocation, XFile, XTypeGroup;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/browser/photo_browser.dart';
+import '../src/rust/api/browse.dart';
 
 import 'settings.dart';
 
@@ -43,6 +47,47 @@ final lastDirsProvider =
 
 /// File dialogs that open in the folder used last time for the same purpose.
 abstract final class FileDialogs {
+  /// The built-in browser runs on desktop; mobile keeps the system picker.
+  static bool get builtInAvailable =>
+      Platform.isLinux || Platform.isWindows || Platform.isMacOS;
+
+  /// Pick photos with the built-in browser (thumbnails, preview) or the
+  /// system dialog, as chosen in Settings. Returns the chosen paths.
+  static Future<List<String>> pickPhotos(
+    BuildContext context,
+    WidgetRef ref,
+    List<XTypeGroup> types, {
+    bool multiple = true,
+  }) async {
+    if (!builtInAvailable || !ref.read(pickerSettingsProvider).builtIn) {
+      if (multiple) {
+        return [
+          for (final f in await openFiles(ref, DialogKind.photos, types))
+            f.path,
+        ];
+      }
+      final f = await openFile(ref, DialogKind.photos, types);
+      return [?f?.path];
+    }
+    final dirs = ref.read(lastDirsProvider.notifier);
+    final places = userPlaces();
+    String? place(String kind) =>
+        places.where((p) => p.kind == kind).firstOrNull?.path;
+    final start =
+        dirs.of(DialogKind.photos) ??
+        place('pictures') ??
+        place('home') ??
+        Directory.current.path;
+    final picked = await PhotoBrowser.show(
+      context,
+      initialDir: start,
+      multiple: multiple,
+    );
+    if (picked == null || picked.isEmpty) return const [];
+    dirs.remember(DialogKind.photos, picked.first);
+    return picked;
+  }
+
   static Future<List<XFile>> openFiles(
     WidgetRef ref,
     DialogKind kind,

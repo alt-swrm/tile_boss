@@ -173,5 +173,8 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
    full Material theme for light/dark, theme toggle (system/light/dark),
    persisted settings (theme, export), adaptive rail/bottom bar, fading tab
    switches, animated panels, tile logo, window title.
+   ✅ *Extra:* built-in photo browser (thumbnails via DCT-scaled JPEG
+   decode, preview pane with print DPI, places, multi-select) and a Settings
+   page (gear in the rail) to choose it vs the system dialog.
 7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
 8. **Extras** — Split mode UI, freeform slots, HEIC, Windows/macOS.

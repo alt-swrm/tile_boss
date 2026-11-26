@@ -21,14 +21,18 @@ class SelectionPanel extends ConsumerWidget {
 
   final ResolvedSpread spread;
 
-  Future<void> _assign(WidgetRef ref, String? path) async {
+  Future<void> _assign(
+    BuildContext context,
+    WidgetRef ref,
+    String? path,
+  ) async {
     final editor = ref.read(editorProvider);
     if (path == null) {
-      final file = await FileDialogs.openFile(ref, DialogKind.photos, const [
+      final picked = await FileDialogs.pickPhotos(context, ref, const [
         imageTypes,
-      ]);
-      if (file == null) return;
-      path = file.path;
+      ], multiple: false);
+      if (picked.isEmpty) return;
+      path = picked.first;
     }
     final photo = await ref
         .read(photoLibraryProvider.notifier)
@@ -110,14 +114,14 @@ class SelectionPanel extends ConsumerWidget {
                             fit: BoxFit.cover,
                           ),
                         ),
-                        onPressed: () => _assign(ref, p.path),
+                        onPressed: () => _assign(context, ref, p.path),
                         child: Text(p.name),
                       ),
                     MenuItemButton(
                       leadingIcon: const Icon(
                         Icons.add_photo_alternate_outlined,
                       ),
-                      onPressed: () => _assign(ref, null),
+                      onPressed: () => _assign(context, ref, null),
                       child: const Text('Open photo…'),
                     ),
                   ],

@@ -94,3 +94,67 @@ class ThemeModeNotifier extends PersistedNotifier<ThemeMode> {
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
+
+enum ThumbSize {
+  small(120),
+  medium(170),
+  large(240);
+
+  const ThumbSize(this.extent);
+
+  /// Grid tile width in logical pixels.
+  final double extent;
+}
+
+/// How photos are picked.
+class PickerSettings {
+  const PickerSettings({
+    this.builtIn = true,
+    this.thumbSize = ThumbSize.medium,
+    this.showHidden = false,
+  });
+
+  /// Built-in browser with previews instead of the system file dialog.
+  final bool builtIn;
+  final ThumbSize thumbSize;
+  final bool showHidden;
+
+  PickerSettings copyWith({
+    bool? builtIn,
+    ThumbSize? thumbSize,
+    bool? showHidden,
+  }) => PickerSettings(
+    builtIn: builtIn ?? this.builtIn,
+    thumbSize: thumbSize ?? this.thumbSize,
+    showHidden: showHidden ?? this.showHidden,
+  );
+}
+
+class PickerSettingsNotifier extends PersistedNotifier<PickerSettings> {
+  @override
+  String get key => 'picker';
+  @override
+  PickerSettings get fallback => const PickerSettings();
+  @override
+  PickerSettings decode(Object? json) {
+    final m = (json as Map).cast<String, dynamic>();
+    return PickerSettings(
+      builtIn: m['builtIn'] as bool? ?? true,
+      thumbSize:
+          ThumbSize.values.asNameMap()[m['thumbSize']] ?? ThumbSize.medium,
+      showHidden: m['showHidden'] as bool? ?? false,
+    );
+  }
+
+  @override
+  Object? encode(PickerSettings s) => {
+    'builtIn': s.builtIn,
+    'thumbSize': s.thumbSize.name,
+    'showHidden': s.showHidden,
+  };
+}
+
+final pickerSettingsProvider =
+    NotifierProvider<PickerSettingsNotifier, PickerSettings>(
+      PickerSettingsNotifier.new,
+    );

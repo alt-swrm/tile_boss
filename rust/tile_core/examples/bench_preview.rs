@@ -20,4 +20,15 @@ fn main() {
     let t = Instant::now();
     let p = tile_core::imaging::preview(&img, max_side).expect("preview");
     println!("preview {}x{}  {:?}", p.width(), p.height(), t.elapsed());
+
+    for side in [256, 1024] {
+        let t = Instant::now();
+        let th = tile_core::browse::thumbnail(path.as_ref(), side).expect("thumbnail");
+        println!(
+            "thumbnail {}x{}  {:?}",
+            th.width(),
+            th.height(),
+            t.elapsed()
+        );
+    }
 }

@@ -112,9 +112,31 @@ void main() {
       resolved().slots.firstWhere((s) => s.id == 'L-c3-r1').window.x,
       closeTo(x0 + 1.0, 1e-9),
     );
+    // The two clicks merge into one undo step only if they came within the
+    // coalescing window (wall clock), so a slow run may leave the first one.
     container.read(projectProvider.notifier).undo();
     await tester.pumpAndSettle();
-    expect(TemplateEdit.nudgeOf(template(), 'L-c3-r1'), isNull);
+    expect(
+      TemplateEdit.nudgeOf(template(), 'L-c3-r1')?.dxMm ?? 0,
+      lessThan(1.0),
+    );
+    // Deterministic check: edits with the same key in quick succession are
+    // one undo step.
+    final project = container.read(projectProvider.notifier);
+    final beforeBurst = template();
+    for (final dx in [0.5, 1.0, 1.5]) {
+      project.setTemplate(
+        TemplateEdit.setNudge(template(), 'L-c3-r1', dx, 0),
+        coalesce: 'nudge-L-c3-r1',
+      );
+    }
+    expect(TemplateEdit.nudgeOf(template(), 'L-c3-r1')!.dxMm, 1.5);
+    project.undo();
+    expect(
+      TemplateEdit.nudgeOf(template(), 'L-c3-r1'),
+      TemplateEdit.nudgeOf(beforeBurst, 'L-c3-r1'),
+    );
+    await tester.pumpAndSettle();
 
     // Per-side hidden edge fields.
     await tap(find.byKey(const Key('uniform-inset')));

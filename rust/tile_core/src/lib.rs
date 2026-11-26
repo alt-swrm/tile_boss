@@ -5,6 +5,7 @@
 //! Flutter via flutter_rust_bridge.
 
 pub mod api;
+pub mod browse;
 pub mod compose;
 pub mod export;
 mod frb_generated;

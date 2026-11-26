@@ -9,11 +9,15 @@ import '../../core/widgets/gradient_background.dart';
 import '../../core/widgets/tile_logo.dart';
 import '../../src/rust/api/app.dart';
 import '../photos/photos_page.dart';
+import '../settings/settings_page.dart';
 import '../spreads/spreads_page.dart';
 import '../template/template_page.dart';
 
 /// Rail on wide windows, bottom bar on narrow ones.
 const _wideLayout = 1000.0;
+
+/// Index of the settings page (opened from the gear, not a destination).
+const _settingsTab = 3;
 
 const _destinations = [
   (Icons.photo_library_outlined, Icons.photo_library, 'Photos'),
@@ -46,7 +50,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final project = ref.read(projectProvider.notifier);
     final pages = FadeIndexedStack(
       index: _tab,
-      children: const [PhotosPage(), TemplatePage(), SpreadsPage()],
+      children: const [
+        PhotosPage(),
+        TemplatePage(),
+        SpreadsPage(),
+        SettingsPage(),
+      ],
     );
 
     return CallbackShortcuts(
@@ -81,7 +90,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Header(showLogo: !wide),
+                      _Header(
+                        showLogo: !wide,
+                        onSettings: wide ? null : () => _select(_settingsTab),
+                      ),
                       const SizedBox(height: 14),
                       Expanded(child: pages),
                       if (!wide) const SizedBox(height: 8),
@@ -103,7 +115,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     ? null
                     : NavigationBar(
                         height: 64,
-                        selectedIndex: _tab,
+                        selectedIndex: _tab < _destinations.length ? _tab : 0,
                         onDestinationSelected: _select,
                         destinations: [
                           for (final (icon, selected, label) in _destinations)
@@ -131,28 +143,47 @@ class _Rail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final onSettings = selected == _settingsTab;
     return SafeArea(
       right: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 8, 20),
         child: GlassCard(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: NavigationRail(
-            selectedIndex: selected,
-            onDestinationSelected: onSelect,
-            labelType: NavigationRailLabelType.all,
-            groupAlignment: -0.85,
-            leading: const Padding(
-              padding: EdgeInsets.only(bottom: 20),
-              child: TileLogo(size: 36),
-            ),
-            destinations: [
-              for (final (icon, sel, label) in _destinations)
-                NavigationRailDestination(
-                  icon: Icon(icon),
-                  selectedIcon: Icon(sel),
-                  label: Text(label),
+          child: Column(
+            children: [
+              Expanded(
+                child: NavigationRail(
+                  selectedIndex: onSettings ? null : selected,
+                  onDestinationSelected: onSelect,
+                  labelType: NavigationRailLabelType.all,
+                  groupAlignment: -0.85,
+                  leading: const Padding(
+                    padding: EdgeInsets.only(bottom: 20),
+                    child: TileLogo(size: 36),
+                  ),
+                  destinations: [
+                    for (final (icon, sel, label) in _destinations)
+                      NavigationRailDestination(
+                        icon: Icon(icon),
+                        selectedIcon: Icon(sel),
+                        label: Text(label),
+                      ),
+                  ],
                 ),
+              ),
+              IconButton(
+                key: const Key('settings'),
+                tooltip: 'Settings',
+                isSelected: onSettings,
+                style: IconButton.styleFrom(
+                  backgroundColor: onSettings ? scheme.primaryContainer : null,
+                ),
+                onPressed: () => onSelect(_settingsTab),
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+              ),
             ],
           ),
         ),
@@ -162,9 +193,12 @@ class _Rail extends StatelessWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.showLogo});
+  const _Header({required this.showLogo, this.onSettings});
 
   final bool showLogo;
+
+  /// Shown as a gear button when the rail (with its own gear) is hidden.
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -203,6 +237,13 @@ class _Header extends ConsumerWidget {
             child: Icon(icon, key: ValueKey(mode)),
           ),
         ),
+        if (onSettings != null)
+          IconButton(
+            key: const Key('settings'),
+            tooltip: 'Settings',
+            onPressed: onSettings,
+            icon: const Icon(Icons.settings_outlined),
+          ),
       ],
     );
   }
