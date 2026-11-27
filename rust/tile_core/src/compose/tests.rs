@@ -158,3 +158,40 @@ fn project_json_round_trip() {
     };
     assert_eq!(Project::from_json(&p.to_json().unwrap()).unwrap(), p);
 }
+
+#[test]
+fn convert_placement_keeps_zoom_and_centre_and_round_trips() {
+    let s = reference();
+    // Left column of three windows with two 5 mm row gaps: the centre is in
+    // the middle window, above which one gap is squeezed out.
+    let ids: Vec<String> = ["L-c2-r1", "L-c2-r2", "L-c2-r3"].map(String::from).to_vec();
+    let p = Placement {
+        center_x_mm: 80.0,
+        center_y_mm: 140.0,
+        mm_per_px: 0.03,
+        rotation_deg: 12.0,
+    };
+    let split = convert_placement(&s, &ids, p, GapMode::Window, GapMode::Split);
+    assert!(close(split.mm_per_px, p.mm_per_px) && close(split.rotation_deg, p.rotation_deg));
+    assert!(close(split.center_x_mm, p.center_x_mm));
+    assert!(close(split.center_y_mm, p.center_y_mm - 5.0), "{split:?}");
+    // Split windows mapped to image space shift the same way.
+    let mw = tile_mappings(&s, &ids, GapMode::Window);
+    let ms = tile_mappings(&s, &ids, GapMode::Split);
+    assert!(close(ms[1].window_image.y - mw[1].window_image.y, -5.0));
+    let back = convert_placement(&s, &ids, split, GapMode::Split, GapMode::Window);
+    assert_eq!(back, p);
+    assert_eq!(
+        convert_placement(&s, &ids, p, GapMode::Split, GapMode::Split),
+        p
+    );
+}
+
+#[test]
+fn squeeze_puts_gap_points_on_the_seam() {
+    let g = [(10.0, 15.0), (25.0, 30.0)];
+    assert!(close(squeeze(&g, 5.0), 5.0));
+    assert!(close(squeeze(&g, 12.0), 10.0));
+    assert!(close(squeeze(&g, 20.0), 15.0));
+    assert!(close(squeeze(&g, 40.0), 30.0));
+}

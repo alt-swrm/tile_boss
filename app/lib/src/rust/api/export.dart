@@ -41,6 +41,22 @@ Placement autoPlacement({
   imageHeight: imageHeight,
 );
 
+/// The same photo position in `to` mode as `placement` in `from` mode (zoom
+/// and rotation kept, the centre of the pockets shows the same spot).
+Placement convertPlacement({
+  required AlbumTemplate template,
+  required List<String> slotIds,
+  required Placement placement,
+  required GapMode from,
+  required GapMode to,
+}) => RustLib.instance.api.crateApiExportConvertPlacement(
+  template: template,
+  slotIds: slotIds,
+  placement: placement,
+  from: from,
+  to: to,
+);
+
 ExportSettings defaultExportSettings({required String outDir}) =>
     RustLib.instance.api.crateApiExportDefaultExportSettings(outDir: outDir);
 

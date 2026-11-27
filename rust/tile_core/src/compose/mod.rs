@@ -148,6 +148,50 @@ fn removed_before(gaps: &[(f64, f64)], pos: f64) -> f64 {
         .sum()
 }
 
+/// Split-mode position of window-space `pos` on one axis: gaps before it are
+/// removed, a point inside a gap lands on the seam. Continuous, so nearby
+/// points stay nearby.
+fn squeeze(gaps: &[(f64, f64)], pos: f64) -> f64 {
+    pos - gaps
+        .iter()
+        .map(|(start, end)| (pos - start).clamp(0.0, end - start))
+        .sum::<f64>()
+}
+
+/// The same photo position in `to` mode as `placement` in `from` mode: zoom
+/// and rotation are kept, and the photo point at the centre of the group's
+/// windows stays at the centre. Converting back is exact (one fixed shift
+/// per group), so switching modes back and forth loses nothing.
+pub fn convert_placement(
+    spread: &ResolvedSpread,
+    slot_ids: &[String],
+    placement: Placement,
+    from: GapMode,
+    to: GapMode,
+) -> Placement {
+    if from == to {
+        return placement;
+    }
+    let slots: Vec<&ResolvedSlot> = slot_ids.iter().filter_map(|id| spread.slot(id)).collect();
+    let Some(bounds) = slots.iter().map(|s| s.window).reduce(|a, b| a.union(&b)) else {
+        return placement;
+    };
+    let gx = gaps(slots.iter().map(|s| (s.window.x, s.window.right())));
+    let gy = gaps(slots.iter().map(|s| (s.window.y, s.window.bottom())));
+    let (cx, cy) = (
+        bounds.x + bounds.width / 2.0,
+        bounds.y + bounds.height / 2.0,
+    );
+    // Window → split shift of the centre.
+    let (dx, dy) = (squeeze(&gx, cx) - cx, squeeze(&gy, cy) - cy);
+    let sign = if to == GapMode::Split { 1.0 } else { -1.0 };
+    Placement {
+        center_x_mm: placement.center_x_mm + sign * dx,
+        center_y_mm: placement.center_y_mm + sign * dy,
+        ..placement
+    }
+}
+
 /// Bounding box of all prints in image space.
 pub fn prints_bounds(mappings: &[TileMapping]) -> Option<RectMm> {
     mappings

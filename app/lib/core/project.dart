@@ -211,12 +211,29 @@ class ProjectNotifier extends Notifier<ProjectState> {
     _setGroups(spread, groups, coalesce: coalesce);
   }
 
-  /// Placement in Window and Split mode live in different image spaces, so
-  /// switching mode goes back to the auto fit.
+  /// Window and Split mode place the photo in different image spaces; the
+  /// placement is converted so zoom, rotation and the spot shown in the
+  /// middle of the pockets stay (an auto fit stays an auto fit).
   void setMode(int spread, int group, GapMode mode) {
     final g = project.spreads[spread].groups[group];
     if (g.mode == mode) return;
-    updateGroup(spread, group, g.copyWith(mode: mode, placement: null));
+    final p = g.placement;
+    updateGroup(
+      spread,
+      group,
+      g.copyWith(
+        mode: mode,
+        placement: p == null
+            ? null
+            : convertPlacement(
+                template: project.template,
+                slotIds: g.slotIds,
+                placement: p,
+                from: g.mode,
+                to: mode,
+              ),
+      ),
+    );
   }
 
   List<ImageGroup> _withoutSlots(

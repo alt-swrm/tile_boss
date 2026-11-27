@@ -43,6 +43,22 @@ pub fn auto_placement(
         .ok_or_else(|| anyhow::anyhow!("no pockets or empty image"))
 }
 
+/// The same photo position in `to` mode as `placement` in `from` mode (zoom
+/// and rotation kept, the centre of the pockets shows the same spot).
+#[frb(sync)]
+pub fn convert_placement(
+    template: AlbumTemplate,
+    slot_ids: Vec<String>,
+    placement: Placement,
+    from: GapMode,
+    to: GapMode,
+) -> anyhow::Result<Placement> {
+    let spread = crate::layout::resolve(&template)?;
+    Ok(crate::compose::convert_placement(
+        &spread, &slot_ids, placement, from, to,
+    ))
+}
+
 #[frb(sync)]
 pub fn default_export_settings(out_dir: String) -> ExportSettings {
     ExportSettings {

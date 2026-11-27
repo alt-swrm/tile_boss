@@ -94,6 +94,59 @@ void main() {
     expect(zoomedOut.effectiveDpi, closeTo(auto.effectiveDpi * 2, 1e-6));
   });
 
+  test('switching Window/Split keeps zoom and position', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final project = container.read(projectProvider.notifier);
+    const placed = Placement(
+      centerXMm: 90,
+      centerYMm: 120,
+      mmPerPx: 0.04,
+      rotationDeg: 7,
+    );
+    project.load(
+      Project(
+        template: template,
+        spreads: [
+          SpreadPlan(
+            groups: [
+              ImageGroup(
+                imagePath: '/a.jpg',
+                slotIds: allIds,
+                placement: placed,
+                mode: GapMode.window,
+              ),
+              ImageGroup(
+                imagePath: '/b.jpg',
+                slotIds: allIds.sublist(0, 2),
+                mode: GapMode.window,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    ImageGroup g(int i) => project.project.spreads[0].groups[i];
+
+    project.setMode(0, 0, GapMode.split);
+    final split = g(0).placement!;
+    expect(g(0).mode, GapMode.split);
+    expect(split.mmPerPx, placed.mmPerPx);
+    expect(split.rotationDeg, placed.rotationDeg);
+    // The spine and gaps left of the centre are squeezed out.
+    expect(split.centerXMm, lessThan(placed.centerXMm));
+
+    project.setMode(0, 0, GapMode.window);
+    final back = g(0).placement!;
+    expect(back.centerXMm, closeTo(placed.centerXMm, 1e-9));
+    expect(back.centerYMm, closeTo(placed.centerYMm, 1e-9));
+    expect(back.mmPerPx, placed.mmPerPx);
+
+    // An auto fit stays an auto fit.
+    project.setMode(0, 1, GapMode.split);
+    expect(g(1).placement, isNull);
+  });
+
   test('project JSON round-trips', () {
     final p = Project(
       template: template,
