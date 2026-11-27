@@ -82,7 +82,7 @@ jobs:
         run: |
           flutter build macos --release \
             --build-name "$VERSION_NAME" --build-number "$BUILD_NUMBER"
-          find build/macos -type d -name '*-apple-darwin' -maxdepth 7 -exec du -sh {} +
+          du -sh "../$PODS_BUILD"/*/tile_core.build/*-apple-darwin
 
       - name: Save Rust build (release)
         if: steps.rust-release.outputs.cache-hit != 'true'
@@ -95,13 +95,15 @@ jobs:
         working-directory: app/build/macos/Build/Products/Release
         run: |
           app="Tile Boss.app"
-          exe="$app/Contents/MacOS/Tile Boss"
-          echo "app binary: $(lipo -archs "$exe")"
-          lipo -archs "$exe" | grep -qx x86_64 || { echo "::error::not an x86_64-only build"; exit 1; }
-          # The Rust core is force-loaded into the app (cargokit static lib)
-          # and Dart finds it through the process's exported symbols.
-          nm -gU "$exe" | grep -q frbgen_tile_boss_ \
-            || echo "::warning::no exported frbgen_tile_boss_ symbols, check the Rust core is linked"
+          core="$app/Contents/Frameworks/tile_core.framework/tile_core"
+          for bin in "$app/Contents/MacOS/Tile Boss" "$core"; do
+            echo "$(basename "$bin"): $(lipo -archs "$bin")"
+            lipo -archs "$bin" | grep -qx x86_64 || { echo "::error::$bin is not x86_64-only"; exit 1; }
+          done
+          # cargokit force-loads the Rust static lib into the plugin's
+          # framework; Dart looks the FRB entry points up by name.
+          nm -gU "$core" | grep -q frbgen_tile_boss_ \
+            || { echo "::error::Rust core symbols missing from tile_core.framework"; exit 1; }
           plutil -p "$app/Contents/Info.plist" | grep -E 'CFBundle(Identifier|ShortVersionString|Version)|LSMinimum'
           codesign --verify --deep --strict "$app" && codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier'
           name="tile-boss-$VERSION_NAME-$BUILD_NUMBER-macos-x64.zip"
