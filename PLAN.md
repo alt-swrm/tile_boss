@@ -9,7 +9,7 @@ photo album, read as one continuous picture across slots, gaps and the spine.
 |---|---|
 | Output | Separate tile files per slot, sent to a photo lab |
 | Gap mode | **Window** (image continues "behind" gaps; pixels under gaps discarded) — Split kept as an option |
-| Platforms | Linux first, Android second, Windows/macOS later |
+| Platforms | Linux first, macOS (personal, Intel MacBook) second, Android third, Windows later |
 | Photos | Multiple photos per spread, each spanning any group of slots |
 | Stack | Flutter UI + Rust core via flutter_rust_bridge v2 (cargokit) |
 
@@ -204,5 +204,34 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
    ✅ *Extra:* built-in photo browser (thumbnails via DCT-scaled JPEG
    decode, preview pane with print DPI, places, multi-select) and a Settings
    page (gear in the rail) to choose it vs the system dialog.
-7. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
-8. **Extras** — Split mode UI, freeform slots, ✅ HEIC (heifer; AVIF later), Windows/macOS.
+7. **macOS** — personal use on one Intel MacBook (x86_64 only, no universal
+   binary). Built on that Mac (Xcode can't run on Linux), driven over SSH.
+   - *Setup:* Xcode + CocoaPods (cargokit builds Rust via the podspec),
+     Flutter 3.47.7, rustup `x86_64-apple-darwin`; Remote Login on, repo
+     pushed to the Mac over SSH.
+   - *Scaffold:* `flutter create --platforms=macos .`, bundle id
+     `dev.tileboss.tile_boss`, min window size in `MainFlutterWindow.swift`.
+   - *No App Sandbox:* the built-in browser reads any folder from Rust and
+     projects store plain photo paths; both break under the sandbox. Keep
+     TCC purpose strings in `Info.plist` (Desktop/Documents/Downloads,
+     removable and network volumes).
+   - *Code:* `user_places()` for macOS (~/Pictures, ~/Desktop, ~/Downloads,
+     `/Volumes` minus the boot volume); hide `._*`/`.DS_Store`; shortcuts on
+     Cmd (undo/redo/select all), Backspace deletes in the spread editor,
+     browser "up" on Cmd+↑; `PlatformMenuBar` (app, Edit undo/redo, Window).
+   - *Checks:* `cargo clippy --target x86_64-apple-darwin` from Linux;
+     `tool/test_all.sh` Darwin branch (no xvfb, `-d macos`); frame cost of
+     mesh + glass blur on the Intel GPU / Retina (`TB_FRAME_LOG=1`); `.heic`
+     in the system picker.
+   - *Release:* `flutter build macos`, ad-hoc signed, copy the `.app` to
+     /Applications. Built on the Mac itself, so no quarantine; no Developer ID,
+     notarization or dmg. A copy built elsewhere needs
+     `xattr -dr com.apple.quarantine` or "Open Anyway".
+   - ✅ *Done from Linux (2026-11-27):* scaffold (`Tile Boss.app`,
+     `dev.tileboss.tile-boss`: bundle ids can't contain `_`), no sandbox +
+     purpose strings, `ARCHS = x86_64` in Release, window size, places,
+     `PlatformKeys` (Cmd/Backspace/Cmd+↑) + `PlatformMenuBar`, icon
+     (`tool/mac/make_icon.py`), macOS clippy step in `tool/test_all.sh`.
+     Not yet built or run on a Mac.
+8. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
+9. **Extras** — Split mode UI, freeform slots, ✅ HEIC (heifer; AVIF later), Windows.

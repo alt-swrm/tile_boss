@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform_keys.dart';
 import '../../core/album.dart';
 import '../../core/file_dialogs.dart';
 import '../../core/state.dart';
@@ -177,8 +178,8 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter): _confirm,
         const SingleActivator(LogicalKeyboardKey.backspace): _up,
-        const SingleActivator(LogicalKeyboardKey.keyA, control: true):
-            _selectAll,
+        PlatformKeys.up: _up,
+        PlatformKeys.primary(LogicalKeyboardKey.keyA): _selectAll,
       },
       child: Focus(
         autofocus: true,
@@ -341,7 +342,7 @@ class _PhotoBrowserState extends ConsumerState<PhotoBrowser> {
             child: Text(
               count == 0
                   ? (widget.multiple
-                        ? 'Click to select, Ctrl/Shift+click for more, double-click to open'
+                        ? 'Click to select, ${PlatformKeys.primaryName}/Shift+click for more, double-click to open'
                         : 'Pick a photo')
                   : '$count selected',
               key: const Key('browser-selection'),

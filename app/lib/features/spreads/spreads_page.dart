@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform_keys.dart';
 import '../../core/file_dialogs.dart';
 
 import '../../core/album.dart';
@@ -152,13 +153,13 @@ class _Toolbar extends ConsumerWidget {
           ),
           IconButton(
             key: const Key('undo'),
-            tooltip: 'Undo (Ctrl+Z)',
+            tooltip: 'Undo (${PlatformKeys.label('Z')})',
             onPressed: state.canUndo ? project.undo : null,
             icon: const Icon(Icons.undo),
           ),
           IconButton(
             key: const Key('redo'),
-            tooltip: 'Redo (Ctrl+Shift+Z)',
+            tooltip: 'Redo (${PlatformKeys.label('Z', shift: true)})',
             onPressed: state.canRedo ? project.redo : null,
             icon: const Icon(Icons.redo),
           ),

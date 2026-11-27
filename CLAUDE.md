@@ -25,6 +25,11 @@ Design and milestones: `PLAN.md`.
   animation (it would hang `pumpAndSettle`) and a temp app-data dir, so tests
   never touch the user's real settings/templates. Keep it that way for new
   persisted state (use `appDataDirProvider`).
+- macOS: on Linux, `test_all.sh` also runs clippy for `x86_64-apple-darwin`
+  (if that rustup target is installed; `tool/mac/check_cc.sh` stands in for
+  the SDK's C compiler). On a Mac the script runs the tests with `-d macos`.
+  Use `PlatformKeys` (`lib/core/platform_keys.dart`) for shortcuts, not
+  hard-coded Ctrl.
 - Pure-Dart logic (e.g. `lib/core/viewport.dart` placement maths) has unit
   tests in `app/test/` that run without Rust.
 

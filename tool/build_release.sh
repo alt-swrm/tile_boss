@@ -5,7 +5,7 @@
 #   Linux:   the desktop bundle as a .tar.gz (runs from the extracted folder:
 #            ./tile_boss) and an AppImage, built on Ubuntu 22.04 in Docker
 #            (tool/linux/build.sh) so they run on older distros too.
-#   Android: not yet (milestone 7).
+#   Android: not yet (milestone 8).
 #
 # Usage: tool/build_release.sh [--clean]
 #   --clean  start the Docker build from scratch (drops the cached volume)

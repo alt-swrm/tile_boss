@@ -1,0 +1,6 @@
+#include "../../Flutter/Flutter-Release.xcconfig"
+#include "Warnings.xcconfig"
+
+// Intel only (the one MacBook it's built for, PLAN.md §7): skips building the
+// Rust core a second time for arm64. Remove for a universal build.
+ARCHS = x86_64

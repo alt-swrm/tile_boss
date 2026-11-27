@@ -253,7 +253,8 @@ pub struct UserPlace {
     pub kind: String,
 }
 
-/// Home, XDG Pictures/Desktop/Downloads, mounted drives and `/`, if present.
+/// Home, Pictures/Desktop/Downloads (XDG names on Linux), mounted drives and
+/// `/`, if present.
 pub fn user_places() -> Vec<UserPlace> {
     let mut out = Vec::new();
     let mut add = |label: &str, path: std::path::PathBuf, kind: &str| {
@@ -282,21 +283,49 @@ pub fn user_places() -> Vec<UserPlace> {
             add(label, path, kind);
         }
     }
-    if let Ok(user) = std::env::var("USER") {
-        for base in ["/media", "/run/media"] {
-            if let Ok(rd) = fs::read_dir(Path::new(base).join(&user)) {
-                let mut drives: Vec<_> = rd.filter_map(|e| e.ok()).map(|e| e.path()).collect();
-                drives.sort();
-                for d in drives {
-                    let label = d
-                        .file_name()
-                        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-                    add(&label, d, "drive");
-                }
-            }
-        }
+    for d in drives() {
+        let label = d
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        add(&label, d, "drive");
     }
     add("Computer", std::path::PathBuf::from("/"), "root");
+    out
+}
+
+/// Mounted drives, sorted: `/media/$USER/*` and `/run/media/$USER/*` on Linux.
+#[cfg(not(target_os = "macos"))]
+fn drives() -> Vec<std::path::PathBuf> {
+    let Ok(user) = std::env::var("USER") else {
+        return Vec::new();
+    };
+    ["/media", "/run/media"]
+        .iter()
+        .flat_map(|base| sorted_subdirs(&Path::new(base).join(&user)))
+        .collect()
+}
+
+/// Mounted drives, sorted: `/Volumes/*` minus the boot volume (a symlink
+/// to `/`, already listed as "Computer").
+#[cfg(target_os = "macos")]
+fn drives() -> Vec<std::path::PathBuf> {
+    sorted_subdirs(Path::new("/Volumes"))
+        .into_iter()
+        .filter(|d| fs::canonicalize(d).map_or(true, |c| c != Path::new("/")))
+        .collect()
+}
+
+/// Non-hidden entries of `dir`, sorted (unreadable or missing → empty).
+fn sorted_subdirs(dir: &Path) -> Vec<std::path::PathBuf> {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<_> = rd
+        .filter_map(|e| e.ok())
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        .map(|e| e.path())
+        .collect();
+    out.sort();
     out
 }
 

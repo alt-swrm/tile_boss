@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform_keys.dart';
 import '../../core/state.dart';
 import '../../core/widgets/fade_indexed_stack.dart';
 import '../../core/widgets/glass_card.dart';
@@ -82,18 +85,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ],
     );
 
-    return CallbackShortcuts(
+    final shell = CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
-            project.undo,
-        const SingleActivator(
-          LogicalKeyboardKey.keyZ,
-          control: true,
-          shift: true,
-        ): project.redo,
-        const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+        PlatformKeys.primary(LogicalKeyboardKey.keyZ): project.undo,
+        PlatformKeys.primary(LogicalKeyboardKey.keyZ, shift: true):
             project.redo,
-        const SingleActivator(LogicalKeyboardKey.delete): _deleteSelection,
+        if (!PlatformKeys.apple)
+          PlatformKeys.primary(LogicalKeyboardKey.keyY): project.redo,
+        for (final key in PlatformKeys.delete) key: _deleteSelection,
       },
       child: Focus(
         autofocus: true,
@@ -155,6 +154,113 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
         ),
       ),
+    );
+    return Platform.isMacOS ? _macMenuBar(shell) : shell;
+  }
+
+  /// Undo/redo from the menu: a focused text field undoes its own typing
+  /// (the menu's key equivalent may reach us instead of the field).
+  void _menuUndo({bool redo = false}) {
+    final focus = primaryFocus?.context;
+    if (PlatformKeys.editingText && focus != null) {
+      Actions.maybeInvoke(
+        focus,
+        redo
+            ? const RedoTextIntent(SelectionChangedCause.keyboard)
+            : const UndoTextIntent(SelectionChangedCause.keyboard),
+      );
+      return;
+    }
+    final project = ref.read(projectProvider.notifier);
+    redo ? project.redo() : project.undo();
+  }
+
+  /// The native macOS menu bar (replaces the default one from MainMenu.xib).
+  Widget _macMenuBar(Widget child) {
+    PlatformMenuItem item(
+      String label,
+      VoidCallback onSelected, [
+      MenuSerializableShortcut? shortcut,
+    ]) => PlatformMenuItem(
+      label: label,
+      shortcut: shortcut,
+      onSelected: onSelected,
+    );
+    PlatformMenuItemGroup provided(List<PlatformProvidedMenuItemType> types) =>
+        PlatformMenuItemGroup(
+          members: [
+            for (final t in types)
+              if (PlatformProvidedMenuItem.hasMenu(t))
+                PlatformProvidedMenuItem(type: t),
+          ],
+        );
+    const cmd = SingleActivator.new;
+    return PlatformMenuBar(
+      menus: [
+        PlatformMenu(
+          label: 'Tile Boss',
+          menus: [
+            provided([PlatformProvidedMenuItemType.about]),
+            PlatformMenuItemGroup(
+              members: [
+                item(
+                  'Settings…',
+                  () => _select(_settingsTab),
+                  cmd(LogicalKeyboardKey.comma, meta: true),
+                ),
+              ],
+            ),
+            provided([PlatformProvidedMenuItemType.servicesSubmenu]),
+            provided([
+              PlatformProvidedMenuItemType.hide,
+              PlatformProvidedMenuItemType.hideOtherApplications,
+              PlatformProvidedMenuItemType.showAllApplications,
+            ]),
+            provided([PlatformProvidedMenuItemType.quit]),
+          ],
+        ),
+        PlatformMenu(
+          label: 'File',
+          menus: [
+            item('Open Photos…', () {
+              _select(0);
+              pickPhotos(context, ref);
+            }, cmd(LogicalKeyboardKey.keyO, meta: true)),
+            item(
+              'Open Project…',
+              () => openProject(ref),
+              cmd(LogicalKeyboardKey.keyO, meta: true, shift: true),
+            ),
+            item(
+              'Save Project',
+              () => saveProject(ref),
+              cmd(LogicalKeyboardKey.keyS, meta: true),
+            ),
+          ],
+        ),
+        PlatformMenu(
+          label: 'Edit',
+          menus: [
+            item('Undo', _menuUndo, cmd(LogicalKeyboardKey.keyZ, meta: true)),
+            item(
+              'Redo',
+              () => _menuUndo(redo: true),
+              cmd(LogicalKeyboardKey.keyZ, meta: true, shift: true),
+            ),
+          ],
+        ),
+        PlatformMenu(
+          label: 'Window',
+          menus: [
+            provided([
+              PlatformProvidedMenuItemType.minimizeWindow,
+              PlatformProvidedMenuItemType.zoomWindow,
+            ]),
+            provided([PlatformProvidedMenuItemType.toggleFullScreen]),
+          ],
+        ),
+      ],
+      child: child,
     );
   }
 }

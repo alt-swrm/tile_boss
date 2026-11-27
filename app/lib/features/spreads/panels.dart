@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform_keys.dart';
 import '../../core/file_dialogs.dart';
 
 import '../../core/album.dart';
@@ -70,7 +71,7 @@ class SelectionPanel extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Click a pocket; Shift/Ctrl+click adds more.',
+            'Click a pocket; Shift/${PlatformKeys.primaryName}+click adds more.',
             style: text.bodySmall,
           ),
           const SizedBox(height: 8),

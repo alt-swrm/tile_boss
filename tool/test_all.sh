@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Runs every check: Rust tests + clippy, Flutter analyze + unit tests, and the
-# Linux desktop integration tests.
+# desktop integration tests (Linux, or macOS when run on a Mac).
+#
+# On Linux, clippy also checks the Rust core for macOS (x86_64-apple-darwin)
+# when that rustup target is installed. On macOS there is no off-screen
+# display: the integration tests open a real window.
 #
 # The Linux integration tests draw on an invisible X display (xvfb-run,
 # package xvfb), so no window pops up during a run. TB_SHOW=1 shows it instead.
@@ -26,12 +30,17 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --rust-only) RUN_FLUTTER=0 ;;
     --flutter-only) RUN_RUST=0 ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) ONLY+=("$(basename "$1")") ;;
   esac
   shift
 done
+
+case "$(uname -s)" in
+  Darwin) DEVICE=macos; DEVICE_NAME=macOS ;;
+  *) DEVICE=linux; DEVICE_NAME=Linux ;;
+esac
 
 RESULTS=()
 FAILED=0
@@ -79,6 +88,10 @@ if [ $RUN_RUST -eq 1 ]; then
   step "Rust: cargo test" cargo test
   step "Rust: clippy (warnings are errors)" cargo clippy --all-targets -- -D warnings
   step "Rust: rustfmt" cargo fmt --check
+  if [ $DEVICE = linux ] && rustup target list --installed 2>/dev/null | grep -qx x86_64-apple-darwin; then
+    step "Rust: clippy for macOS (x86_64)" env CC_x86_64_apple_darwin="$ROOT/tool/mac/check_cc.sh" \
+      cargo clippy --target x86_64-apple-darwin --all-targets -- -D warnings
+  fi
 fi
 
 # --- Flutter ---
@@ -121,7 +134,7 @@ if [ $RUN_FLUTTER -eq 1 ]; then
     } >"$ALL_FILES"
   }
 
-  if [ "${TB_SHOW:-0}" != 1 ]; then
+  if [ $DEVICE = linux ] && [ "${TB_SHOW:-0}" != 1 ]; then
     if command -v xvfb-run >/dev/null; then
       # Without WAYLAND_DISPLAY, GTK falls back to X11 and so to Xvfb's display.
       WRAP=(env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run -a -s "-screen 0 1920x1080x24")
@@ -134,12 +147,12 @@ if [ $RUN_FLUTTER -eq 1 ]; then
     echo "no integration test files matched" >&2
   elif [ "${TB_PER_FILE:-0}" = 1 ]; then
     for f in "${INTEGRATION_FILES[@]}"; do
-      step "Linux: $(basename "$f")" flutter_test "$f" -d linux "${DEFINES[@]}"
+      step "$DEVICE_NAME: $(basename "$f")" flutter_test "$f" -d $DEVICE "${DEFINES[@]}"
     done
   else
     write_all_files "${INTEGRATION_FILES[@]}"
-    step "Linux: ${#INTEGRATION_FILES[@]} integration test files" \
-      flutter_test "$ALL_FILES" -d linux "${DEFINES[@]}"
+    step "$DEVICE_NAME: ${#INTEGRATION_FILES[@]} integration test files" \
+      flutter_test "$ALL_FILES" -d $DEVICE "${DEFINES[@]}"
   fi
   WRAP=()
 fi
