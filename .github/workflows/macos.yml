@@ -1,0 +1,98 @@
+# macOS build for the Intel MacBook (PLAN.md §7). Never runs by itself: macOS
+# minutes are expensive on a private repo. Start it from the Actions tab or
+# with `gh workflow run macos.yml -R alt-swrm/tile_boss`, then
+# `gh run download -R alt-swrm/tile_boss -n tile-boss-macos`.
+#
+# The runner is Apple Silicon; the release is built for x86_64 only
+# (ARCHS = x86_64 in macos/Runner/Configs/Release.xcconfig) and ad-hoc signed,
+# which is enough for a Mac it's copied to (no Developer ID / notarization).
+# The zip is made with ditto so the framework symlinks survive.
+#
+# The integration tests then run natively (arm64 debug build) on the runner's
+# desktop session via tool/test_all.sh, after the app has been uploaded, so a
+# failing test doesn't hold back the build.
+name: macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Run analyze, unit and integration tests after the build
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build number
+        run: |
+          echo "BUILD_NUMBER=$(tool/build_number.sh)" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(sed -n 's/^version: *//p' app/pubspec.yaml | cut -d+ -f1)" >> "$GITHUB_ENV"
+
+      # x86_64 for the release, the host (arm64) for the debug test build.
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/tile_core
+          cache-targets: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Tools
+        run: |
+          xcodebuild -version
+          pod --version
+          flutter --version
+
+      - name: Build
+        working-directory: app
+        run: |
+          flutter build macos --release \
+            --build-name "$VERSION_NAME" --build-number "$BUILD_NUMBER"
+
+      - name: Check and package
+        working-directory: app/build/macos/Build/Products/Release
+        run: |
+          app="Tile Boss.app"
+          exe="$app/Contents/MacOS/Tile Boss"
+          echo "app binary: $(lipo -archs "$exe")"
+          lipo -archs "$exe" | grep -qx x86_64 || { echo "::error::not an x86_64-only build"; exit 1; }
+          # The Rust core is force-loaded into the app (cargokit static lib)
+          # and Dart finds it through the process's exported symbols.
+          nm -gU "$exe" | grep -q frb_ \
+            || echo "::warning::no exported frb_ symbols, check the Rust core is linked"
+          plutil -p "$app/Contents/Info.plist" | grep -E 'CFBundle(Identifier|ShortVersionString|Version)|LSMinimum'
+          codesign --verify --deep --strict "$app" && codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier'
+          name="tile-boss-$VERSION_NAME-$BUILD_NUMBER-macos-x64.zip"
+          ditto -c -k --keepParent "$app" "$GITHUB_WORKSPACE/$name"
+          ls -lh "$GITHUB_WORKSPACE/$name"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tile-boss-macos
+          path: tile-boss-*-macos-x64.zip
+          retention-days: 30
+          compression-level: 0
+
+      - name: Tests
+        if: inputs.tests
+        run: tool/test_all.sh --flutter-only
