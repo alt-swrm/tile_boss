@@ -26,6 +26,12 @@ permissions:
 
 env:
   FLUTTER_VERSION: 3.47.7
+  # cargokit builds the Rust core into Xcode's temp dir for the tile_core pod
+  # (--target-dir $TARGET_TEMP_DIR), not rust/tile_core/target. Those dirs
+  # are cached per Cargo.lock, so only tile_core itself recompiles. Explicit
+  # restore/save steps: the cache is kept even when the tests fail.
+  PODS_BUILD: app/build/macos/Build/Intermediates.noindex/Pods.build
+  RUST_CACHE_KEY: rust-${{ hashFiles('rust/tile_core/Cargo.lock', 'rust/tile_core/Cargo.toml') }}
 
 jobs:
   macos:
@@ -63,11 +69,27 @@ jobs:
           pod --version
           flutter --version
 
+      - name: Restore Rust build (release)
+        id: rust-release
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.PODS_BUILD }}/Release/tile_core.build/*-apple-darwin
+          key: macos-release-${{ env.RUST_CACHE_KEY }}
+          restore-keys: macos-release-
+
       - name: Build
         working-directory: app
         run: |
           flutter build macos --release \
             --build-name "$VERSION_NAME" --build-number "$BUILD_NUMBER"
+          find build/macos -type d -name '*-apple-darwin' -maxdepth 7 -exec du -sh {} +
+
+      - name: Save Rust build (release)
+        if: steps.rust-release.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.PODS_BUILD }}/Release/tile_core.build/*-apple-darwin
+          key: macos-release-${{ env.RUST_CACHE_KEY }}
 
       - name: Check and package
         working-directory: app/build/macos/Build/Products/Release
@@ -78,8 +100,8 @@ jobs:
           lipo -archs "$exe" | grep -qx x86_64 || { echo "::error::not an x86_64-only build"; exit 1; }
           # The Rust core is force-loaded into the app (cargokit static lib)
           # and Dart finds it through the process's exported symbols.
-          nm -gU "$exe" | grep -q frb_ \
-            || echo "::warning::no exported frb_ symbols, check the Rust core is linked"
+          nm -gU "$exe" | grep -q frbgen_tile_boss_ \
+            || echo "::warning::no exported frbgen_tile_boss_ symbols, check the Rust core is linked"
           plutil -p "$app/Contents/Info.plist" | grep -E 'CFBundle(Identifier|ShortVersionString|Version)|LSMinimum'
           codesign --verify --deep --strict "$app" && codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier'
           name="tile-boss-$VERSION_NAME-$BUILD_NUMBER-macos-x64.zip"
@@ -93,6 +115,22 @@ jobs:
           retention-days: 30
           compression-level: 0
 
+      - name: Restore Rust build (debug, tests)
+        id: rust-debug
+        if: inputs.tests
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.PODS_BUILD }}/Debug/tile_core.build/*-apple-darwin
+          key: macos-debug-${{ env.RUST_CACHE_KEY }}
+          restore-keys: macos-debug-
+
       - name: Tests
         if: inputs.tests
         run: tool/test_all.sh --flutter-only
+
+      - name: Save Rust build (debug, tests)
+        if: always() && inputs.tests && steps.rust-debug.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.PODS_BUILD }}/Debug/tile_core.build/*-apple-darwin
+          key: macos-debug-${{ env.RUST_CACHE_KEY }}

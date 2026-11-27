@@ -75,7 +75,7 @@ WRAP=()
 # `flutter test` exits 0 for skipped tests; report "All tests skipped" as a skip.
 flutter_test() {
   local out
-  out="$("${WRAP[@]}" flutter test "$@" 2>&1)"
+  out="$(${WRAP[@]+"${WRAP[@]}"} flutter test "$@" 2>&1)"
   local rc=$?
   echo "$out"
   [ $rc -eq 0 ] || return $rc
@@ -147,12 +147,12 @@ if [ $RUN_FLUTTER -eq 1 ]; then
     echo "no integration test files matched" >&2
   elif [ "${TB_PER_FILE:-0}" = 1 ]; then
     for f in "${INTEGRATION_FILES[@]}"; do
-      step "$DEVICE_NAME: $(basename "$f")" flutter_test "$f" -d $DEVICE "${DEFINES[@]}"
+      step "$DEVICE_NAME: $(basename "$f")" flutter_test "$f" -d $DEVICE ${DEFINES[@]+"${DEFINES[@]}"}
     done
   else
     write_all_files "${INTEGRATION_FILES[@]}"
     step "$DEVICE_NAME: ${#INTEGRATION_FILES[@]} integration test files" \
-      flutter_test "$ALL_FILES" -d $DEVICE "${DEFINES[@]}"
+      flutter_test "$ALL_FILES" -d $DEVICE ${DEFINES[@]+"${DEFINES[@]}"}
   fi
   WRAP=()
 fi
