@@ -85,6 +85,16 @@ class SettingsPage extends ConsumerWidget {
                           .set,
                     ),
                   ),
+                  row(
+                    'Glass blur',
+                    'Frosted blur behind panels (off uses less graphics '
+                        'memory, especially on large screens)',
+                    Switch(
+                      key: const Key('glass-blur'),
+                      value: ref.watch(glassBlurProvider),
+                      onChanged: ref.read(glassBlurProvider.notifier).set,
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <stdlib.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -85,6 +86,16 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 1280, 720);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  // Skia, not Impeller. On Linux the engine always runs Impeller in SDF
+  // mode, which draws every gradient-filled shape through two offscreen
+  // 4x MSAA snapshots the size of the shape. The UI's gradients (mesh
+  // background, glass cards) then cost ~2.2 GB of VRAM at 2560x1440
+  // (Skia: ~230 MB) and fullscreen on a 6K monitor ran at 1 fps / showed a
+  // black window. Flutter 3.47; recheck after upgrades. TB_IMPELLER=1
+  // switches back, for comparison.
+  if (getenv("TB_IMPELLER") == nullptr) {
+    fl_dart_project_set_enable_impeller(project, FALSE);
+  }
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
 

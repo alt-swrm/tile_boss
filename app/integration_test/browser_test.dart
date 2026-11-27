@@ -190,6 +190,33 @@ void main() {
     );
   });
 
+  testWidgets('settings page: glass blur can be turned off', (tester) async {
+    const root = Key('root');
+    final container = await pumpApp(tester, root);
+    await tester.tap(find.byKey(const Key('settings')));
+    await tester.pumpAndSettle();
+    expect(container.read(glassBlurProvider), isTrue);
+    expect(find.byType(BackdropFilter), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('glass-blur')));
+    await tester.pumpAndSettle();
+    expect(container.read(glassBlurProvider), isFalse);
+    expect(find.byType(BackdropFilter), findsNothing);
+    final file = File('${debugAppDataDir!.path}/settings.json');
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains('"glassBlur": false'),
+    );
+
+    container.read(glassBlurProvider.notifier).set(true);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsWidgets);
+    await pumpUntilTrue(
+      tester,
+      () => file.readAsStringSync().contains('"glassBlur": true'),
+    );
+  });
+
   testWidgets('browser reopens the last folder in a new run, also after '
       'Cancel', (tester) async {
     final dir = (await tester.runAsync(

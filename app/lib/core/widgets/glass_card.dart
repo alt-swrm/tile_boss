@@ -1,12 +1,15 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../settings.dart';
 import '../theme/app_theme.dart';
 
-/// Frosted-glass surface: blurred backdrop, soft diagonal fill and a light
-/// edge highlight that fades from the top-left corner.
-class GlassCard extends StatelessWidget {
+/// Frosted-glass surface: blurred backdrop (Settings → Glass blur), soft
+/// diagonal fill and a light edge highlight that fades from the top-left
+/// corner.
+class GlassCard extends ConsumerWidget {
   const GlassCard({
     super.key,
     required this.child,
@@ -19,9 +22,32 @@ class GlassCard extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final blur = ref.watch(glassBlurProvider);
     final shape = BorderRadius.circular(radius);
+    final surface = CustomPaint(
+      foregroundPainter: _EdgePainter(radius: radius, dark: dark),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: shape,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? [
+                    Colors.white.withValues(alpha: 0.10),
+                    Colors.white.withValues(alpha: 0.04),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.72),
+                    Colors.white.withValues(alpha: 0.46),
+                  ],
+          ),
+        ),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: shape,
@@ -35,33 +61,17 @@ class GlassCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: shape,
-        // Shares the backdrop with the other cards on the page (see
+        // The blur shares the backdrop with the other cards on the page (see
         // GradientBackground's BackdropGroup): one blur pass, not one each.
-        child: BackdropFilter.grouped(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: CustomPaint(
-            foregroundPainter: _EdgePainter(radius: radius, dark: dark),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: shape,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: dark
-                      ? [
-                          Colors.white.withValues(alpha: 0.10),
-                          Colors.white.withValues(alpha: 0.04),
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.72),
-                          Colors.white.withValues(alpha: 0.46),
-                        ],
-                ),
-              ),
-              child: Padding(padding: padding, child: child),
-            ),
-          ),
-        ),
+        // Still a full-window pass per frame (~450 MB of VRAM fullscreen on
+        // a 6K monitor), and over the smooth mesh it barely shows, hence the
+        // setting.
+        child: blur
+            ? BackdropFilter.grouped(
+                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                child: surface,
+              )
+            : surface,
       ),
     );
   }

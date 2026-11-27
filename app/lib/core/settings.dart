@@ -123,6 +123,22 @@ final animateBackgroundProvider =
       AnimateBackgroundNotifier.new,
     );
 
+/// Whether glass cards blur what is behind them.
+class GlassBlurNotifier extends PersistedNotifier<bool> {
+  @override
+  String get key => 'glassBlur';
+  @override
+  bool get fallback => true;
+  @override
+  bool decode(Object? json) => json as bool;
+  @override
+  Object? encode(bool value) => value;
+}
+
+final glassBlurProvider = NotifierProvider<GlassBlurNotifier, bool>(
+  GlassBlurNotifier.new,
+);
+
 enum ThumbSize {
   small(120),
   medium(170),
