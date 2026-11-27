@@ -25,6 +25,7 @@ void setUpIntegration() {
   // A never-ending background animation would hang pumpAndSettle, and tests
   // must not read or write the user's real settings and templates.
   debugAnimateBackground = false;
+  debugRestoreLastTemplate = false;
   setUpAll(() async {
     debugAppDataDir ??= await createTempDir('tile_boss_appdata');
     if (_rustReady) return;

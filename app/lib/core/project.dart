@@ -27,13 +27,17 @@ class ProjectNotifier extends Notifier<ProjectState> {
   String? _lastCoalesceKey;
   DateTime _lastCoalesceAt = DateTime(0);
 
+  /// The project the app starts with, until anything changes it.
+  late Project _initial;
+
   @override
-  ProjectState build() => ProjectState(
-    project: Project(
+  ProjectState build() {
+    _initial = Project(
       template: albumPresets().first,
       spreads: const [SpreadPlan(groups: [])],
-    ),
-  );
+    );
+    return ProjectState(project: _initial);
+  }
 
   Project get project => state.project;
 
@@ -95,6 +99,15 @@ class ProjectNotifier extends Notifier<ProjectState> {
 
   /// Load a project (clears history).
   void load(Project p) => state = ProjectState(project: p);
+
+  /// Start with [t] instead of the default preset (no undo step), unless the
+  /// project was already edited or loaded.
+  void restoreTemplate(AlbumTemplate t) {
+    if (!identical(state.project, _initial)) return;
+    state = ProjectState(
+      project: Project(template: t, spreads: _initial.spreads),
+    );
+  }
 
   List<Project> _push(List<Project> list, Project p) {
     final out = [...list, p];
