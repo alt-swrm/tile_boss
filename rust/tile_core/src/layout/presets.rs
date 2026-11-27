@@ -13,6 +13,7 @@ fn page(columns: Vec<PocketColumn>) -> PageLayout {
         column_gap_mm: COLUMN_GAP,
         row_gap_mm: ROW_GAP,
         pocket_inset: Insets::all(INSET),
+        freeform: None,
     }
 }
 

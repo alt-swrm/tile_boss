@@ -80,7 +80,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1804899402;
+  int get rustContentHash => 308745994;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -183,6 +183,11 @@ abstract class RustLibApi extends BaseApi {
   List<PrintSize> crateApiLayoutStandardPrintSizes();
 
   AlbumTemplate crateApiLayoutTemplateFromJson({required String json});
+
+  AlbumTemplate crateApiLayoutTemplateToFreeform({
+    required AlbumTemplate template,
+    required PageSide side,
+  });
 
   String crateApiLayoutTemplateToJson({required AlbumTemplate template});
 
@@ -988,13 +993,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "template_from_json", argNames: ["json"]);
 
   @override
+  AlbumTemplate crateApiLayoutTemplateToFreeform({
+    required AlbumTemplate template,
+    required PageSide side,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_album_template(template, serializer);
+          sse_encode_page_side(side, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_album_template,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLayoutTemplateToFreeformConstMeta,
+        argValues: [template, side],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLayoutTemplateToFreeformConstMeta =>
+      const TaskConstMeta(
+        debugName: "template_to_freeform",
+        argNames: ["template", "side"],
+      );
+
+  @override
   String crateApiLayoutTemplateToJson({required AlbumTemplate template}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_album_template(template, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1027,7 +1062,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1060,7 +1095,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_box_autoadd_album_template(template, serializer);
           sse_encode_list_String(slotIds, serializer);
           sse_encode_gap_mode(mode, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_tile_mapping,
@@ -1084,7 +1119,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_user_place,
@@ -1349,6 +1384,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FreePocket dco_decode_free_pocket(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return FreePocket(
+      name: dco_decode_String(arr[0]),
+      mirrorName: dco_decode_opt_String(arr[1]),
+      xMm: dco_decode_f_64(arr[2]),
+      yMm: dco_decode_f_64(arr[3]),
+      spec: dco_decode_slot_spec(arr[4]),
+    );
+  }
+
+  @protected
   GapMode dco_decode_gap_mode(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return GapMode.values[raw as int];
@@ -1436,6 +1486,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<ExportedFile> dco_decode_list_exported_file(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_exported_file).toList();
+  }
+
+  @protected
+  List<FreePocket> dco_decode_list_free_pocket(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_free_pocket).toList();
   }
 
   @protected
@@ -1535,6 +1591,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FreePocket>? dco_decode_opt_list_free_pocket(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_free_pocket(raw);
+  }
+
+  @protected
   OutputFormat dco_decode_output_format(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return OutputFormat.values[raw as int];
@@ -1544,13 +1606,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PageLayout dco_decode_page_layout(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return PageLayout(
       columns: dco_decode_list_pocket_column(arr[0]),
       columnGapMm: dco_decode_f_64(arr[1]),
       rowGapMm: dco_decode_f_64(arr[2]),
       pocketInset: dco_decode_insets(arr[3]),
+      freeform: dco_decode_opt_list_free_pocket(arr[4]),
     );
   }
 
@@ -2044,6 +2107,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FreePocket sse_decode_free_pocket(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_mirrorName = sse_decode_opt_String(deserializer);
+    var var_xMm = sse_decode_f_64(deserializer);
+    var var_yMm = sse_decode_f_64(deserializer);
+    var var_spec = sse_decode_slot_spec(deserializer);
+    return FreePocket(
+      name: var_name,
+      mirrorName: var_mirrorName,
+      xMm: var_xMm,
+      yMm: var_yMm,
+      spec: var_spec,
+    );
+  }
+
+  @protected
   GapMode sse_decode_gap_mode(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -2169,6 +2249,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ExportedFile>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_exported_file(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FreePocket> sse_decode_list_free_pocket(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FreePocket>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_free_pocket(deserializer));
     }
     return ans_;
   }
@@ -2365,6 +2457,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FreePocket>? sse_decode_opt_list_free_pocket(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_free_pocket(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   OutputFormat sse_decode_output_format(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -2378,11 +2483,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_columnGapMm = sse_decode_f_64(deserializer);
     var var_rowGapMm = sse_decode_f_64(deserializer);
     var var_pocketInset = sse_decode_insets(deserializer);
+    var var_freeform = sse_decode_opt_list_free_pocket(deserializer);
     return PageLayout(
       columns: var_columns,
       columnGapMm: var_columnGapMm,
       rowGapMm: var_rowGapMm,
       pocketInset: var_pocketInset,
+      freeform: var_freeform,
     );
   }
 
@@ -2860,6 +2967,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_free_pocket(FreePocket self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.mirrorName, serializer);
+    sse_encode_f_64(self.xMm, serializer);
+    sse_encode_f_64(self.yMm, serializer);
+    sse_encode_slot_spec(self.spec, serializer);
+  }
+
+  @protected
   void sse_encode_gap_mode(GapMode self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -2961,6 +3078,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_exported_file(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_free_pocket(
+    List<FreePocket> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_free_pocket(item, serializer);
     }
   }
 
@@ -3158,6 +3287,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_list_free_pocket(
+    List<FreePocket>? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_free_pocket(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_output_format(OutputFormat self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -3170,6 +3312,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.columnGapMm, serializer);
     sse_encode_f_64(self.rowGapMm, serializer);
     sse_encode_insets(self.pocketInset, serializer);
+    sse_encode_opt_list_free_pocket(self.freeform, serializer);
   }
 
   @protected

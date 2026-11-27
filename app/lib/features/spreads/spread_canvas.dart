@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/album.dart';
+import '../../core/freeform_snap.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/state.dart';
 import '../../core/viewport.dart';
@@ -16,12 +17,20 @@ class SpreadCanvas extends StatelessWidget {
     this.groups = const [],
     this.selected = const {},
     this.activeGroup,
+    this.viewport,
+    this.guides = const [],
   });
 
   final ResolvedSpread spread;
   final List<PlacedGroup> groups;
   final Set<String> selected;
   final int? activeGroup;
+
+  /// Fixed mapping (e.g. kept still during a drag); default: fit the canvas.
+  final SpreadViewport? viewport;
+
+  /// Snap guide lines in spread mm.
+  final List<Guide> guides;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +41,8 @@ class SpreadCanvas extends StatelessWidget {
         groups: groups,
         selected: selected,
         activeGroup: activeGroup,
+        viewport: viewport,
+        guides: guides,
         colors: SpreadColors(
           window: scheme.primaryContainer,
           windowRight: scheme.tertiaryContainer,
@@ -70,6 +81,8 @@ class SpreadPainter extends CustomPainter {
     required this.selected,
     required this.activeGroup,
     required this.colors,
+    this.viewport,
+    this.guides = const [],
   });
 
   final ResolvedSpread spread;
@@ -77,11 +90,13 @@ class SpreadPainter extends CustomPainter {
   final Set<String> selected;
   final int? activeGroup;
   final SpreadColors colors;
+  final SpreadViewport? viewport;
+  final List<Guide> guides;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (spread.slots.isEmpty) return;
-    final vp = SpreadViewport(size, spread);
+    final vp = viewport ?? SpreadViewport(size, spread);
 
     canvas.drawRRect(
       RRect.fromRectAndRadius(vp.albumPx, Radius.circular(4 * vp.scale)),
@@ -160,6 +175,16 @@ class SpreadPainter extends CustomPainter {
     for (final s in spread.slots.where((s) => selected.contains(s.id))) {
       canvas.drawRect(vp.rectPx(s.window).deflate(2.5), sel);
     }
+    final guide = Paint()
+      ..color = colors.active
+      ..strokeWidth = 1.5;
+    for (final g in guides) {
+      canvas.drawLine(
+        vp.toPx(g.a.dx, g.a.dy),
+        vp.toPx(g.b.dx, g.b.dy),
+        guide,
+      );
+    }
   }
 
   /// Image space is shifted so the mapping's image-space window lands on its
@@ -231,5 +256,7 @@ class SpreadPainter extends CustomPainter {
       old.groups != groups ||
       old.selected != selected ||
       old.activeGroup != activeGroup ||
+      old.viewport != viewport ||
+      old.guides != guides ||
       old.colors.window != colors.window;
 }

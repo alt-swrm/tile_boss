@@ -68,6 +68,35 @@ impl SlotSpec {
             inset_override: None,
         }
     }
+
+    /// The hidden edge that applies: the override, else the page's.
+    pub fn inset(&self, page_inset: &Insets) -> Insets {
+        self.inset_override.unwrap_or(*page_inset)
+    }
+
+    /// Visible window (width, height): the print minus the hidden edges.
+    pub fn window_size(&self, page_inset: &Insets) -> (f64, f64) {
+        let (w, h) = self.print.oriented(self.orientation);
+        let i = self.inset(page_inset);
+        (w - i.left - i.right, h - i.top - i.bottom)
+    }
+}
+
+/// A pocket placed freely on a freeform page.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FreePocket {
+    /// Pocket id without the page prefix: the resolved id is `L-<name>` or
+    /// `R-<name>`. Pockets converted from columns keep `c<col>-r<row>`, so
+    /// projects using the template keep their pockets; new ones are `p<n>`.
+    pub name: String,
+    /// Name on a mirrored copy of this page (`RightPageMode::Mirror`), where
+    /// converted pockets keep the mirrored column number. None: same name.
+    pub mirror_name: Option<String>,
+    /// Top-left corner of the visible window, in page mm. Only relative
+    /// positions matter: the page is placed by the box around its windows.
+    pub x_mm: f64,
+    pub y_mm: f64,
+    pub spec: SlotSpec,
 }
 
 /// A vertical stack of pockets.
@@ -94,12 +123,45 @@ pub struct PageLayout {
     pub row_gap_mm: f64,
     /// How much of each print edge the pocket hides.
     pub pocket_inset: Insets,
+    /// Freeform page: these pockets replace `columns` (kept so the page can
+    /// go back to columns). The gaps are then only used for snapping.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freeform: Option<Vec<FreePocket>>,
 }
 
 impl PageLayout {
-    /// Columns in reverse order with left/right insets swapped.
+    /// Columns in reverse order with left/right insets swapped; freeform
+    /// pockets mirrored inside the box around their windows.
     pub fn mirrored(&self) -> Self {
+        let freeform = self.freeform.as_ref().map(|pockets| {
+            let span = |p: &FreePocket| {
+                let (w, _) = p.spec.window_size(&self.pocket_inset);
+                (p.x_mm, p.x_mm + w)
+            };
+            let min = pockets
+                .iter()
+                .map(|p| span(p).0)
+                .fold(f64::INFINITY, f64::min);
+            let max = pockets
+                .iter()
+                .map(|p| span(p).1)
+                .fold(f64::NEG_INFINITY, f64::max);
+            pockets
+                .iter()
+                .map(|p| FreePocket {
+                    name: p.mirror_name.clone().unwrap_or_else(|| p.name.clone()),
+                    mirror_name: p.mirror_name.as_ref().map(|_| p.name.clone()),
+                    x_mm: min + max - span(p).1,
+                    y_mm: p.y_mm,
+                    spec: SlotSpec {
+                        inset_override: p.spec.inset_override.map(|i| i.mirrored()),
+                        ..p.spec.clone()
+                    },
+                })
+                .collect()
+        });
         Self {
+            freeform,
             columns: self
                 .columns
                 .iter()

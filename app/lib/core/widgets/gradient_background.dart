@@ -31,8 +31,7 @@ class GradientBackground extends ConsumerStatefulWidget {
   static const updatesPerSecond = 6;
 
   @override
-  ConsumerState<GradientBackground> createState() =>
-      _GradientBackgroundState();
+  ConsumerState<GradientBackground> createState() => _GradientBackgroundState();
 }
 
 class _GradientBackgroundState extends ConsumerState<GradientBackground> {

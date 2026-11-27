@@ -11,20 +11,7 @@ class SpreadViewport {
     ResolvedSpread spread, {
     double marginMm = 12,
   }) {
-    var minX = 0.0, minY = 0.0;
-    var maxX = spread.widthMm, maxY = spread.heightMm;
-    for (final s in spread.slots) {
-      minX = math.min(minX, s.print.x);
-      minY = math.min(minY, s.print.y);
-      maxX = math.max(maxX, s.print.x + s.print.width);
-      maxY = math.max(maxY, s.print.y + s.print.height);
-    }
-    final bounds = Rect.fromLTRB(
-      minX - marginMm,
-      minY - marginMm,
-      maxX + marginMm,
-      maxY + marginMm,
-    );
+    final bounds = _bounds(spread, marginMm);
     final scale = math.max(
       1e-6,
       math.min(size.width / bounds.width, size.height / bounds.height),
@@ -35,6 +22,39 @@ class SpreadViewport {
   }
 
   SpreadViewport._(this.spread, this.boundsMm, this.scale, this.dx, this.dy);
+
+  /// Album area: prints plus [marginMm] around them.
+  static Rect _bounds(ResolvedSpread spread, double marginMm) {
+    var minX = 0.0, minY = 0.0;
+    var maxX = spread.widthMm, maxY = spread.heightMm;
+    for (final s in spread.slots) {
+      minX = math.min(minX, s.print.x);
+      minY = math.min(minY, s.print.y);
+      maxX = math.max(maxX, s.print.x + s.print.width);
+      maxY = math.max(maxY, s.print.y + s.print.height);
+    }
+    return Rect.fromLTRB(
+      minX - marginMm,
+      minY - marginMm,
+      maxX + marginMm,
+      maxY + marginMm,
+    );
+  }
+
+  /// [next] drawn at this viewport's scale, where [next]'s coordinates are
+  /// this spread's shifted by [shiftMm]: what didn't move stays still on
+  /// screen while a drag reshapes (and re-normalises) the spread.
+  SpreadViewport follow(
+    ResolvedSpread next,
+    Offset shiftMm, {
+    double marginMm = 12,
+  }) => SpreadViewport._(
+    next,
+    _bounds(next, marginMm),
+    scale,
+    dx - shiftMm.dx * scale,
+    dy - shiftMm.dy * scale,
+  );
 
   final ResolvedSpread spread;
 

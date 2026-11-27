@@ -11,4 +11,4 @@ pub mod resolve;
 
 pub use model::*;
 pub use presets::album_presets;
-pub use resolve::{resolve, PageSide, ResolvedSlot, ResolvedSpread, TemplateError};
+pub use resolve::{resolve, to_freeform, PageSide, ResolvedSlot, ResolvedSpread, TemplateError};

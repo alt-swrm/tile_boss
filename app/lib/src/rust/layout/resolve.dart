@@ -14,8 +14,11 @@ enum PageSide { left, right }
 /// A pocket placed on the spread, in spread mm coordinates.
 class ResolvedSlot {
   /// `L-c1-r2`: page, 1-based column (left to right as seen), 1-based row.
+  /// Freeform pockets: `L-<name>` (see `FreePocket::name`).
   final String id;
   final PageSide page;
+
+  /// 1-based column and row; 0 for freeform pockets.
   final int column;
   final int row;
 

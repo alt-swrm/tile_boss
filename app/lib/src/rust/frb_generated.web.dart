@@ -128,6 +128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FreePocket dco_decode_free_pocket(dynamic raw);
+
+  @protected
   GapMode dco_decode_gap_mode(dynamic raw);
 
   @protected
@@ -159,6 +162,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ExportedFile> dco_decode_list_exported_file(dynamic raw);
+
+  @protected
+  List<FreePocket> dco_decode_list_free_pocket(dynamic raw);
 
   @protected
   List<ImageGroup> dco_decode_list_image_group(dynamic raw);
@@ -207,6 +213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RectMm? dco_decode_opt_box_autoadd_rect_mm(dynamic raw);
+
+  @protected
+  List<FreePocket>? dco_decode_opt_list_free_pocket(dynamic raw);
 
   @protected
   OutputFormat dco_decode_output_format(dynamic raw);
@@ -379,6 +388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FreePocket sse_decode_free_pocket(SseDeserializer deserializer);
+
+  @protected
   GapMode sse_decode_gap_mode(SseDeserializer deserializer);
 
   @protected
@@ -416,6 +428,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExportedFile> sse_decode_list_exported_file(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<FreePocket> sse_decode_list_free_pocket(SseDeserializer deserializer);
 
   @protected
   List<ImageGroup> sse_decode_list_image_group(SseDeserializer deserializer);
@@ -472,6 +487,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RectMm? sse_decode_opt_box_autoadd_rect_mm(SseDeserializer deserializer);
+
+  @protected
+  List<FreePocket>? sse_decode_opt_list_free_pocket(
+    SseDeserializer deserializer,
+  );
 
   @protected
   OutputFormat sse_decode_output_format(SseDeserializer deserializer);
@@ -666,6 +686,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_free_pocket(FreePocket self, SseSerializer serializer);
+
+  @protected
   void sse_encode_gap_mode(GapMode self, SseSerializer serializer);
 
   @protected
@@ -707,6 +730,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_exported_file(
     List<ExportedFile> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_free_pocket(
+    List<FreePocket> self,
     SseSerializer serializer,
   );
 
@@ -797,6 +826,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_rect_mm(
     RectMm? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_list_free_pocket(
+    List<FreePocket>? self,
     SseSerializer serializer,
   );
 

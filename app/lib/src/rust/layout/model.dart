@@ -53,6 +53,51 @@ class AlbumTemplate {
           nudges == other.nudges;
 }
 
+/// A pocket placed freely on a freeform page.
+class FreePocket {
+  /// Pocket id without the page prefix: the resolved id is `L-<name>` or
+  /// `R-<name>`. Pockets converted from columns keep `c<col>-r<row>`, so
+  /// projects using the template keep their pockets; new ones are `p<n>`.
+  final String name;
+
+  /// Name on a mirrored copy of this page (`RightPageMode::Mirror`), where
+  /// converted pockets keep the mirrored column number. None: same name.
+  final String? mirrorName;
+
+  /// Top-left corner of the visible window, in page mm. Only relative
+  /// positions matter: the page is placed by the box around its windows.
+  final double xMm;
+  final double yMm;
+  final SlotSpec spec;
+
+  const FreePocket({
+    required this.name,
+    this.mirrorName,
+    required this.xMm,
+    required this.yMm,
+    required this.spec,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      mirrorName.hashCode ^
+      xMm.hashCode ^
+      yMm.hashCode ^
+      spec.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FreePocket &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          mirrorName == other.mirrorName &&
+          xMm == other.xMm &&
+          yMm == other.yMm &&
+          spec == other.spec;
+}
+
 /// One album page, built from columns left to right.
 class PageLayout {
   final List<PocketColumn> columns;
@@ -66,11 +111,16 @@ class PageLayout {
   /// How much of each print edge the pocket hides.
   final Insets pocketInset;
 
+  /// Freeform page: these pockets replace `columns` (kept so the page can
+  /// go back to columns). The gaps are then only used for snapping.
+  final List<FreePocket>? freeform;
+
   const PageLayout({
     required this.columns,
     required this.columnGapMm,
     required this.rowGapMm,
     required this.pocketInset,
+    this.freeform,
   });
 
   @override
@@ -78,7 +128,8 @@ class PageLayout {
       columns.hashCode ^
       columnGapMm.hashCode ^
       rowGapMm.hashCode ^
-      pocketInset.hashCode;
+      pocketInset.hashCode ^
+      freeform.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -88,7 +139,8 @@ class PageLayout {
           columns == other.columns &&
           columnGapMm == other.columnGapMm &&
           rowGapMm == other.rowGapMm &&
-          pocketInset == other.pocketInset;
+          pocketInset == other.pocketInset &&
+          freeform == other.freeform;
 }
 
 /// A vertical stack of pockets.

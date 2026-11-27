@@ -22,6 +22,15 @@ List<PrintSize> standardPrintSizes() =>
 ResolvedSpread resolveTemplate({required AlbumTemplate template}) =>
     RustLib.instance.api.crateApiLayoutResolveTemplate(template: template);
 
+/// Make a page freeform with every pocket where it is and the same ids.
+AlbumTemplate templateToFreeform({
+  required AlbumTemplate template,
+  required PageSide side,
+}) => RustLib.instance.api.crateApiLayoutTemplateToFreeform(
+  template: template,
+  side: side,
+);
+
 String templateToJson({required AlbumTemplate template}) =>
     RustLib.instance.api.crateApiLayoutTemplateToJson(template: template);
 

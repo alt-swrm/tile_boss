@@ -5,7 +5,7 @@ use flutter_rust_bridge::frb;
 pub use crate::geometry::{Insets, RectMm};
 pub use crate::layout::PageSide;
 pub use crate::layout::{
-    AlbumTemplate, PageLayout, PocketColumn, PrintOrientation, PrintSize, ResolvedSlot,
+    AlbumTemplate, FreePocket, PageLayout, PocketColumn, PrintOrientation, PrintSize, ResolvedSlot,
     ResolvedSpread, RightPageMode, SlotNudge, SlotSpec, VAlign,
 };
 
@@ -25,6 +25,15 @@ pub fn standard_print_sizes() -> Vec<PrintSize> {
 #[frb(sync)]
 pub fn resolve_template(template: AlbumTemplate) -> anyhow::Result<ResolvedSpread> {
     Ok(crate::layout::resolve(&template)?)
+}
+
+/// Make a page freeform with every pocket where it is and the same ids.
+#[frb(sync)]
+pub fn template_to_freeform(
+    template: AlbumTemplate,
+    side: PageSide,
+) -> anyhow::Result<AlbumTemplate> {
+    Ok(crate::layout::to_freeform(&template, side)?)
 }
 
 #[frb(sync)]

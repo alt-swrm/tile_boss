@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1804899402;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 308745994;
 
 // Section: executor
 
@@ -1026,6 +1026,40 @@ fn wire__crate__api__layout__template_from_json_impl(
         },
     )
 }
+fn wire__crate__api__layout__template_to_freeform_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "template_to_freeform",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_template = <crate::layout::model::AlbumTemplate>::sse_decode(&mut deserializer);
+            let api_side = <crate::layout::resolve::PageSide>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok =
+                        crate::api::layout::template_to_freeform(api_template, api_side)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__layout__template_to_json_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1374,6 +1408,24 @@ impl SseDecode for f64 {
     }
 }
 
+impl SseDecode for crate::layout::model::FreePocket {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_mirrorName = <Option<String>>::sse_decode(deserializer);
+        let mut var_xMm = <f64>::sse_decode(deserializer);
+        let mut var_yMm = <f64>::sse_decode(deserializer);
+        let mut var_spec = <crate::layout::model::SlotSpec>::sse_decode(deserializer);
+        return crate::layout::model::FreePocket {
+            name: var_name,
+            mirror_name: var_mirrorName,
+            x_mm: var_xMm,
+            y_mm: var_yMm,
+            spec: var_spec,
+        };
+    }
+}
+
 impl SseDecode for crate::compose::GapMode {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1507,6 +1559,18 @@ impl SseDecode for Vec<crate::export::ExportedFile> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::export::ExportedFile>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::layout::model::FreePocket> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::layout::model::FreePocket>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1702,6 +1766,19 @@ impl SseDecode for Option<crate::geometry::RectMm> {
     }
 }
 
+impl SseDecode for Option<Vec<crate::layout::model::FreePocket>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<crate::layout::model::FreePocket>>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::export::OutputFormat {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1721,11 +1798,14 @@ impl SseDecode for crate::layout::model::PageLayout {
         let mut var_columnGapMm = <f64>::sse_decode(deserializer);
         let mut var_rowGapMm = <f64>::sse_decode(deserializer);
         let mut var_pocketInset = <crate::geometry::Insets>::sse_decode(deserializer);
+        let mut var_freeform =
+            <Option<Vec<crate::layout::model::FreePocket>>>::sse_decode(deserializer);
         return crate::layout::model::PageLayout {
             columns: var_columns,
             column_gap_mm: var_columnGapMm,
             row_gap_mm: var_rowGapMm,
             pocket_inset: var_pocketInset,
+            freeform: var_freeform,
         };
     }
 }
@@ -2040,7 +2120,7 @@ fn pde_ffi_dispatcher_primary_impl(
         19 => wire__crate__api__browse__list_dir_impl(port, ptr, rust_vec_len, data_len),
         20 => wire__crate__api__image__open_image_impl(port, ptr, rust_vec_len, data_len),
         21 => wire__crate__api__browse__photo_info_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__browse__thumbnail_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__browse__thumbnail_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2070,9 +2150,10 @@ fn pde_ffi_dispatcher_sync_impl(
         24 => wire__crate__api__layout__resolve_template_impl(ptr, rust_vec_len, data_len),
         25 => wire__crate__api__layout__standard_print_sizes_impl(ptr, rust_vec_len, data_len),
         26 => wire__crate__api__layout__template_from_json_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__layout__template_to_json_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__export__tile_mappings_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__browse__user_places_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__layout__template_to_freeform_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__layout__template_to_json_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__export__tile_mappings_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__browse__user_places_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2281,6 +2362,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::export::ExportedFile>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::layout::model::FreePocket {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.mirror_name.into_into_dart().into_dart(),
+            self.x_mm.into_into_dart().into_dart(),
+            self.y_mm.into_into_dart().into_dart(),
+            self.spec.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::layout::model::FreePocket
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::layout::model::FreePocket>
+    for crate::layout::model::FreePocket
+{
+    fn into_into_dart(self) -> crate::layout::model::FreePocket {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::compose::GapMode {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -2381,6 +2486,7 @@ impl flutter_rust_bridge::IntoDart for crate::layout::model::PageLayout {
             self.column_gap_mm.into_into_dart().into_dart(),
             self.row_gap_mm.into_into_dart().into_dart(),
             self.pocket_inset.into_into_dart().into_dart(),
+            self.freeform.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2903,6 +3009,17 @@ impl SseEncode for f64 {
     }
 }
 
+impl SseEncode for crate::layout::model::FreePocket {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <Option<String>>::sse_encode(self.mirror_name, serializer);
+        <f64>::sse_encode(self.x_mm, serializer);
+        <f64>::sse_encode(self.y_mm, serializer);
+        <crate::layout::model::SlotSpec>::sse_encode(self.spec, serializer);
+    }
+}
+
 impl SseEncode for crate::compose::GapMode {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3009,6 +3126,16 @@ impl SseEncode for Vec<crate::export::ExportedFile> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::export::ExportedFile>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::layout::model::FreePocket> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::layout::model::FreePocket>::sse_encode(item, serializer);
         }
     }
 }
@@ -3173,6 +3300,16 @@ impl SseEncode for Option<crate::geometry::RectMm> {
     }
 }
 
+impl SseEncode for Option<Vec<crate::layout::model::FreePocket>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<crate::layout::model::FreePocket>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::export::OutputFormat {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3196,6 +3333,7 @@ impl SseEncode for crate::layout::model::PageLayout {
         <f64>::sse_encode(self.column_gap_mm, serializer);
         <f64>::sse_encode(self.row_gap_mm, serializer);
         <crate::geometry::Insets>::sse_encode(self.pocket_inset, serializer);
+        <Option<Vec<crate::layout::model::FreePocket>>>::sse_encode(self.freeform, serializer);
     }
 }
 

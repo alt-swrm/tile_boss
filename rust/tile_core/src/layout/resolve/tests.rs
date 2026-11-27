@@ -322,3 +322,182 @@ fn all_presets_resolve_cleanly() {
         assert!(s.warnings.is_empty(), "{}: {:?}", t.name, s.warnings);
     }
 }
+
+// --- Freeform pages ---------------------------------------------------------
+
+fn same_spread(a: &ResolvedSpread, b: &ResolvedSpread) {
+    assert_eq!(a.slots.len(), b.slots.len());
+    for s in &a.slots {
+        let o = b.slot(&s.id).unwrap_or_else(|| panic!("{} missing", s.id));
+        let (w, p) = (o.window, o.print);
+        assert_rect(s.window, w.x, w.y, w.width, w.height);
+        assert_rect(s.print, p.x, p.y, p.width, p.height);
+        assert_eq!(
+            (&s.print_label, s.orientation),
+            (&o.print_label, o.orientation)
+        );
+    }
+    assert!(close(a.width_mm, b.width_mm) && close(a.height_mm, b.height_mm));
+    assert_eq!(a.spine.is_some(), b.spine.is_some());
+    assert_eq!(a.warnings.len(), b.warnings.len());
+}
+
+/// Every preset in every right-page mode, alignment and with nudges and an
+/// inset override: the freeform version resolves to the same pockets/ids.
+#[test]
+fn converting_to_freeform_keeps_every_pocket() {
+    for base in album_presets() {
+        for mode in [
+            RightPageMode::None,
+            RightPageMode::Same,
+            RightPageMode::Mirror,
+            RightPageMode::Custom,
+        ] {
+            for v_align in [VAlign::Top, VAlign::Center, VAlign::Bottom] {
+                let mut t = base.clone();
+                t.v_align = v_align;
+                t.left.columns[0].slots[0].inset_override = Some(Insets {
+                    top: 1.0,
+                    right: 4.0,
+                    bottom: 2.0,
+                    left: 0.5,
+                });
+                t.right_mode = mode;
+                if mode == RightPageMode::Custom {
+                    let mut right = t.left.mirrored();
+                    right.columns[0].slots.pop();
+                    if right.columns[0].slots.is_empty() {
+                        right.columns.remove(0);
+                    }
+                    t.right_custom = Some(right);
+                }
+                let before = resolve(&t).unwrap();
+                t.nudges = before
+                    .slots
+                    .iter()
+                    .take(3)
+                    .enumerate()
+                    .map(|(i, s)| SlotNudge {
+                        slot_id: s.id.clone(),
+                        dx_mm: i as f64 - 1.0,
+                        dy_mm: 0.5,
+                    })
+                    .collect();
+                let before = resolve(&t).unwrap();
+
+                let left = to_freeform(&t, PageSide::Left).unwrap();
+                assert!(left.left.freeform.is_some());
+                same_spread(&resolve(&left).unwrap(), &before);
+                if mode == RightPageMode::Custom {
+                    let both = to_freeform(&left, PageSide::Right).unwrap();
+                    same_spread(&resolve(&both).unwrap(), &before);
+                } else if mode != RightPageMode::None {
+                    assert_eq!(
+                        to_freeform(&t, PageSide::Right),
+                        Err(TemplateError::NotEditable)
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn freeform_pockets_sit_where_placed() {
+    let mut t = to_freeform(&reference(), PageSide::Left).unwrap();
+    let before = resolve(&t).unwrap();
+    // Move the bottom landscape pocket 20 mm down and 7 mm right: only it and
+    // its mirror image move, the page box grows downwards.
+    let pockets = t.left.freeform.as_mut().unwrap();
+    let p = pockets.iter_mut().find(|p| p.name == "c2-r3").unwrap();
+    assert_eq!(p.mirror_name.as_deref(), Some("c1-r3"));
+    p.x_mm += 7.0;
+    p.y_mm += 20.0;
+    let s = resolve(&t).unwrap();
+    let w = |sp: &ResolvedSpread, id: &str| sp.slot(id).unwrap().window;
+    assert!(close(w(&s, "L-c2-r3").x - w(&s, "L-c2-r2").x, 7.0));
+    let gap = |sp: &ResolvedSpread| w(sp, "L-c2-r3").y - w(sp, "L-c2-r2").bottom();
+    assert!(close(gap(&s), gap(&before) + 20.0));
+    // Mirror: same vertical position, moved 7 mm towards the outer edge.
+    assert!(close(w(&s, "R-c1-r3").y, w(&s, "L-c2-r3").y));
+    assert!(close(
+        w(&s, "R-c1-r2").right() - w(&s, "R-c1-r3").right(),
+        7.0
+    ));
+    // Both pages grew 7 mm wider on their spine side: the right page starts
+    // 7 mm later and its outer column sits another 7 mm further out.
+    assert!(close(w(&s, "R-c1-r3").x - w(&before, "R-c1-r3").x, 7.0));
+    assert!(close(w(&s, "R-c2-r1").x - w(&before, "R-c2-r1").x, 14.0));
+    assert_eq!(s.slots.iter().filter(|s| s.column == 0).count(), 10);
+}
+
+#[test]
+fn freeform_same_page_keeps_names_and_new_pockets() {
+    let mut t = reference();
+    t.right_mode = RightPageMode::Same;
+    let mut t = to_freeform(&t, PageSide::Left).unwrap();
+    t.left.freeform.as_mut().unwrap().push(FreePocket {
+        name: "p1".into(),
+        mirror_name: None,
+        x_mm: 0.0,
+        y_mm: 320.0,
+        spec: SlotSpec::new(PrintSize::standard_10x15(), PrintOrientation::Landscape),
+    });
+    let s = resolve(&t).unwrap();
+    assert!(s.slot("L-p1").is_some() && s.slot("R-p1").is_some());
+    assert!(s.slot("R-c1-r1").unwrap().orientation == PrintOrientation::Portrait);
+    t.right_mode = RightPageMode::Mirror;
+    let s = resolve(&t).unwrap();
+    assert!(s.slot("R-p1").is_some());
+    // Mirrored: c1 (portrait) is now the outer column on the right, R-c2.
+    assert!(s.slot("R-c2-r1").unwrap().orientation == PrintOrientation::Portrait);
+}
+
+#[test]
+fn freeform_errors() {
+    let mut t = to_freeform(&reference(), PageSide::Left).unwrap();
+    let pockets = t.left.freeform.as_mut().unwrap();
+    pockets[1].name = pockets[0].name.clone();
+    assert_eq!(
+        resolve(&t),
+        Err(TemplateError::DuplicatePocket {
+            slot: "L-c1-r1".into()
+        })
+    );
+
+    let mut t = to_freeform(&reference(), PageSide::Left).unwrap();
+    let pockets = t.left.freeform.as_mut().unwrap();
+    pockets[1].y_mm = pockets[0].y_mm + 10.0;
+    assert!(matches!(
+        resolve(&t),
+        Err(TemplateError::WindowOverlap { .. })
+    ));
+
+    let mut t = to_freeform(&reference(), PageSide::Left).unwrap();
+    t.left.freeform = Some(vec![]);
+    assert_eq!(resolve(&t), Err(TemplateError::NoPockets { page: "left" }));
+
+    let mut t = to_freeform(&reference(), PageSide::Left).unwrap();
+    t.left.freeform.as_mut().unwrap()[0].x_mm = f64::NAN;
+    assert!(matches!(
+        resolve(&t),
+        Err(TemplateError::InvalidMeasure { .. })
+    ));
+}
+
+#[test]
+fn freeform_json_and_old_templates() {
+    let t = to_freeform(&reference(), PageSide::Left).unwrap();
+    let json = t.to_json().unwrap();
+    assert_eq!(AlbumTemplate::from_json(&json).unwrap(), t);
+    // Templates saved before freeform existed have no `freeform` key.
+    let old = reference().to_json().unwrap();
+    assert!(!old.contains("freeform"));
+    assert_eq!(AlbumTemplate::from_json(&old).unwrap(), reference());
+}
+
+#[test]
+fn mirrored_freeform_page_round_trips() {
+    let t = to_freeform(&reference(), PageSide::Left).unwrap();
+    assert_eq!(t.left.mirrored().mirrored(), t.left);
+}

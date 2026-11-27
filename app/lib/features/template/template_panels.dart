@@ -261,120 +261,260 @@ class PagesCard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 16),
-          Text('$pageName: columns', style: text.titleSmall),
-          const SizedBox(height: 4),
-          for (final (c, col) in page.columns.indexed)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 44,
-                    child: Text('C${c + 1}', style: text.labelLarge),
-                  ),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: [
-                        for (final (r, s) in col.slots.indexed)
-                          InputChip(
-                            key: Key('pocket-chip-$prefix-c${c + 1}-r${r + 1}'),
-                            visualDensity: VisualDensity.compact,
-                            avatar: Icon(
-                              s.orientation == PrintOrientation.portrait
-                                  ? Icons.crop_portrait
-                                  : Icons.crop_landscape,
-                              size: 18,
+          if (page.freeform != null)
+            _FreeformPockets(
+              pageName: pageName,
+              editPage: editPage,
+              selected: selected,
+              onSelect: onSelect,
+            )
+          else ...[
+            Text('$pageName: columns', style: text.titleSmall),
+            const SizedBox(height: 4),
+            for (final (c, col) in page.columns.indexed)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 44,
+                      child: Text('C${c + 1}', style: text.labelLarge),
+                    ),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final (r, s) in col.slots.indexed)
+                            InputChip(
+                              key: Key(
+                                'pocket-chip-$prefix-c${c + 1}-r${r + 1}',
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              avatar: Icon(
+                                s.orientation == PrintOrientation.portrait
+                                    ? Icons.crop_portrait
+                                    : Icons.crop_landscape,
+                                size: 18,
+                              ),
+                              label: Text(s.print.label),
+                              selected:
+                                  selected == '$prefix-c${c + 1}-r${r + 1}',
+                              onSelected: (_) =>
+                                  onSelect('$prefix-c${c + 1}-r${r + 1}'),
+                              onDeleted: () => _applyPage(
+                                ref,
+                                editPage,
+                                TemplateEdit.removePocket(page, c, r),
+                              ),
+                              deleteButtonTooltipMessage: 'Remove pocket',
                             ),
-                            label: Text(s.print.label),
-                            selected: selected == '$prefix-c${c + 1}-r${r + 1}',
-                            onSelected: (_) =>
-                                onSelect('$prefix-c${c + 1}-r${r + 1}'),
-                            onDeleted: () => _applyPage(
+                          IconButton(
+                            key: Key('add-pocket-$c'),
+                            tooltip: 'Add pocket to column ${c + 1}',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _applyPage(
                               ref,
                               editPage,
-                              TemplateEdit.removePocket(page, c, r),
+                              TemplateEdit.addPocket(page, c),
                             ),
-                            deleteButtonTooltipMessage: 'Remove pocket',
+                            icon: const Icon(Icons.add_circle_outline),
                           ),
-                        IconButton(
-                          key: Key('add-pocket-$c'),
-                          tooltip: 'Add pocket to column ${c + 1}',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _applyPage(
-                            ref,
-                            editPage,
-                            TemplateEdit.addPocket(page, c),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      key: Key('column-menu-$c'),
+                      tooltip: 'Column ${c + 1}',
+                      onSelected: (a) {
+                        final next = switch (a) {
+                          'left' => TemplateEdit.moveColumn(page, c, c - 1),
+                          'right' => TemplateEdit.moveColumn(page, c, c + 1),
+                          'portrait' => TemplateEdit.setColumnOrientation(
+                            page,
+                            c,
+                            PrintOrientation.portrait,
                           ),
-                          icon: const Icon(Icons.add_circle_outline),
+                          'landscape' => TemplateEdit.setColumnOrientation(
+                            page,
+                            c,
+                            PrintOrientation.landscape,
+                          ),
+                          _ => TemplateEdit.removeColumn(page, c),
+                        };
+                        _applyPage(ref, editPage, next);
+                      },
+                      itemBuilder: (_) => [
+                        if (c > 0)
+                          const PopupMenuItem(
+                            value: 'left',
+                            child: Text('Move left'),
+                          ),
+                        if (c < page.columns.length - 1)
+                          const PopupMenuItem(
+                            value: 'right',
+                            child: Text('Move right'),
+                          ),
+                        const PopupMenuItem(
+                          value: 'portrait',
+                          child: Text('All portrait'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'landscape',
+                          child: Text('All landscape'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete column'),
                         ),
                       ],
                     ),
-                  ),
-                  PopupMenuButton<String>(
-                    key: Key('column-menu-$c'),
-                    tooltip: 'Column ${c + 1}',
-                    onSelected: (a) {
-                      final next = switch (a) {
-                        'left' => TemplateEdit.moveColumn(page, c, c - 1),
-                        'right' => TemplateEdit.moveColumn(page, c, c + 1),
-                        'portrait' => TemplateEdit.setColumnOrientation(
-                          page,
-                          c,
-                          PrintOrientation.portrait,
-                        ),
-                        'landscape' => TemplateEdit.setColumnOrientation(
-                          page,
-                          c,
-                          PrintOrientation.landscape,
-                        ),
-                        _ => TemplateEdit.removeColumn(page, c),
-                      };
-                      _applyPage(ref, editPage, next);
-                    },
-                    itemBuilder: (_) => [
-                      if (c > 0)
-                        const PopupMenuItem(
-                          value: 'left',
-                          child: Text('Move left'),
-                        ),
-                      if (c < page.columns.length - 1)
-                        const PopupMenuItem(
-                          value: 'right',
-                          child: Text('Move right'),
-                        ),
-                      const PopupMenuItem(
-                        value: 'portrait',
-                        child: Text('All portrait'),
-                      ),
-                      const PopupMenuItem(
-                        value: 'landscape',
-                        child: Text('All landscape'),
-                      ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Delete column'),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  key: const Key('add-column'),
+                  onPressed: () =>
+                      _applyPage(ref, editPage, TemplateEdit.addColumn(page)),
+                  icon: const Icon(Icons.view_column_outlined),
+                  label: const Text('Add column'),
+                ),
+                Tooltip(
+                  message:
+                      'Place pockets freely: drag them on the album, add or '
+                      'remove any pocket. Everything stays where it is now.',
+                  child: OutlinedButton.icon(
+                    key: const Key('to-freeform'),
+                    onPressed: () => _toFreeform(context, ref, editPage),
+                    icon: const Icon(Icons.open_with),
+                    label: const Text('Convert to freeform'),
+                  ),
+                ),
+              ],
             ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.tonalIcon(
-              key: const Key('add-column'),
-              onPressed: () =>
-                  _applyPage(ref, editPage, TemplateEdit.addColumn(page)),
-              icon: const Icon(Icons.view_column_outlined),
-              label: const Text('Add column'),
-            ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+
+  void _toFreeform(BuildContext context, WidgetRef ref, EditPage page) {
+    try {
+      _apply(
+        ref,
+        templateToFreeform(
+          template: _template(ref),
+          side: page == EditPage.right ? PageSide.right : PageSide.left,
+        ),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Fix the template first: $e')));
+    }
+  }
+}
+
+/// Pockets of a freeform page: select, remove, add; back to columns.
+class _FreeformPockets extends ConsumerWidget {
+  const _FreeformPockets({
+    required this.pageName,
+    required this.editPage,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String pageName;
+  final EditPage editPage;
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final t = ref.watch(templateProvider);
+    final page = TemplateEdit.pageOf(t, editPage);
+    final pockets = page.freeform!;
+    final prefix = editPage == EditPage.right ? 'R' : 'L';
+    final selectedSource = selected == null
+        ? null
+        : TemplateEdit.sourceOf(t, selected!);
+    final like = selectedSource?.page == editPage
+        ? TemplateEdit.specAt(t, TemplateEdit.sourceId(t, selectedSource!))
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('$pageName: freeform pockets', style: text.titleSmall),
+        Text(
+          'Drag pockets on the album; they snap to other pockets and to the '
+          'gaps below (hold Alt to place freely).',
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final (i, f) in pockets.indexed)
+              InputChip(
+                key: Key('pocket-chip-$prefix-${f.name}'),
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  f.spec.orientation == PrintOrientation.portrait
+                      ? Icons.crop_portrait
+                      : Icons.crop_landscape,
+                  size: 18,
+                ),
+                label: Text('${f.name} · ${f.spec.print.label}'),
+                selected: selected == '$prefix-${f.name}',
+                onSelected: (_) => onSelect('$prefix-${f.name}'),
+                onDeleted: pockets.length > 1
+                    ? () => _applyPage(
+                        ref,
+                        editPage,
+                        TemplateEdit.removeFree(page, i),
+                      )
+                    : null,
+                deleteButtonTooltipMessage: 'Remove pocket',
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.tonalIcon(
+              key: const Key('add-free-pocket'),
+              onPressed: () {
+                final next = TemplateEdit.addFree(page, like: like);
+                _applyPage(ref, editPage, next);
+                onSelect('$prefix-${next.freeform!.last.name}');
+              },
+              icon: const Icon(Icons.add),
+              label: Text(like == null ? 'Add pocket' : 'Add pocket like it'),
+            ),
+            Tooltip(
+              message:
+                  'Go back to the columns this page had before it became '
+                  'freeform (freeform changes are dropped; Undo restores them).',
+              child: OutlinedButton.icon(
+                key: const Key('back-to-columns'),
+                onPressed: () =>
+                    _applyPage(ref, editPage, TemplateEdit.backToColumns(page)),
+                icon: const Icon(Icons.view_column_outlined),
+                label: const Text('Back to columns'),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -402,6 +542,7 @@ class _MeasurementsCardState extends ConsumerState<MeasurementsCard> {
     final page = TemplateEdit.pageOf(t, editPage);
     final inset = page.pocketInset;
     final perSide = _perSide || !inset.isUniform;
+    final free = page.freeform != null;
     void setPage(PageLayout p, String key) =>
         _applyPage(ref, editPage, p, coalesce: key);
 
@@ -411,20 +552,23 @@ class _MeasurementsCardState extends ConsumerState<MeasurementsCard> {
         children: [
           Text('Measurements', style: text.titleSmall),
           Text(
-            'Gaps are measured between the visible photo areas.',
+            free
+                ? 'Freeform pockets snap to these gaps (between the visible '
+                      'photo areas).'
+                : 'Gaps are measured between the visible photo areas.',
             style: text.bodySmall,
           ),
           const SizedBox(height: 4),
           MmSliderField(
             key: const Key('column-gap'),
-            label: 'Column gap',
+            label: free ? 'Gap side by side' : 'Column gap',
             value: page.columnGapMm,
             max: 40,
             onChanged: (v) => setPage(page.copyWith(columnGapMm: v), 'colgap'),
           ),
           MmSliderField(
             key: const Key('row-gap'),
-            label: 'Row gap',
+            label: free ? 'Gap stacked' : 'Row gap',
             value: page.rowGapMm,
             max: 20,
             onChanged: (v) => setPage(page.copyWith(rowGapMm: v), 'rowgap'),
@@ -474,7 +618,10 @@ class _MeasurementsCardState extends ConsumerState<MeasurementsCard> {
               onChanged: (i) => setPage(page.copyWith(pocketInset: i), 'inset'),
             ),
           const SizedBox(height: 12),
-          Text('Column alignment', style: text.bodyMedium),
+          Text(
+            free ? 'Vertical alignment of the pages' : 'Column alignment',
+            style: text.bodyMedium,
+          ),
           const SizedBox(height: 6),
           SegmentedButton<VAlign>(
             segments: const [
@@ -667,7 +814,13 @@ class PocketCard extends ConsumerWidget {
     ];
     final linked =
         slotId.startsWith('R') && t.rightMode != RightPageMode.custom;
-    final linkedTo = 'L-c${src.column + 1}-r${src.row + 1}';
+    final linkedTo = TemplateEdit.sourceId(t, src);
+    final free = src.free != null ? page.freeform![src.free!] : null;
+    void setPosition(double x, double y) => _apply(
+      ref,
+      TemplateEdit.moveFree(t, src, x, y),
+      coalesce: 'position-$slotId',
+    );
 
     void setSpec(SlotSpec s) =>
         _apply(ref, TemplateEdit.setSpecAt(t, slotId, s));
@@ -772,6 +925,56 @@ class PocketCard extends ConsumerWidget {
               insets: o,
               onChanged: (i) => setSpec(spec.copyWith(insetOverride: i)),
             ),
+          if (free != null && !linked) ...[
+            const SizedBox(height: 12),
+            Text('Position', style: text.bodyMedium),
+            Text(
+              'Top-left of the visible area, in mm. Only the distances '
+              'between pockets matter.',
+              style: text.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                MmField(
+                  key: const Key('free-x'),
+                  width: 112,
+                  label: '→ x',
+                  value: free.xMm,
+                  min: -2000,
+                  max: 2000,
+                  onChanged: (v) => setPosition(v, free.yMm),
+                ),
+                MmField(
+                  key: const Key('free-y'),
+                  width: 112,
+                  label: '↓ y',
+                  value: free.yMm,
+                  min: -2000,
+                  max: 2000,
+                  onChanged: (v) => setPosition(free.xMm, v),
+                ),
+                TextButton.icon(
+                  key: const Key('delete-free-pocket'),
+                  onPressed: page.freeform!.length > 1
+                      ? () {
+                          _applyPage(
+                            ref,
+                            src.page,
+                            TemplateEdit.removeFree(page, src.free!),
+                          );
+                          onClose();
+                        }
+                      : null,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete pocket'),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Text('Nudge (fine position)', style: text.bodyMedium),
           const SizedBox(height: 6),

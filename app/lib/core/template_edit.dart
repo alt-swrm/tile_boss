@@ -2,7 +2,10 @@
 ///
 /// Slot ids follow the Rust resolver: `L-c<col>-r<row>` / `R-c<col>-r<row>`,
 /// 1-based, columns counted left to right as seen on the open album.
+/// Freeform pockets are `L-<name>` / `R-<name>` (see `FreePocket.name`).
 library;
+
+import 'dart:math' as math;
 
 import 'album.dart';
 
@@ -12,8 +15,9 @@ enum EditPage { left, right }
 class SlotSource {
   const SlotSource({
     required this.page,
-    required this.column,
-    required this.row,
+    this.column = 0,
+    this.row = 0,
+    this.free,
     required this.mirrored,
   });
 
@@ -22,10 +26,16 @@ class SlotSource {
   final int column;
   final int row;
 
+  /// Index in the page's `freeform` list (null on a column page).
+  final int? free;
+
   /// True when the pocket is the mirror image of a left-page pocket, so
   /// left/right hidden edges are swapped.
   final bool mirrored;
 }
+
+/// An (x, y) pair in mm.
+typedef Offset2 = (double, double);
 
 abstract final class TemplateEdit {
   /// The effective right page, mirroring Rust's `AlbumTemplate::right_page`.
@@ -36,8 +46,13 @@ abstract final class TemplateEdit {
     RightPageMode.custom => t.rightCustom,
   };
 
-  /// Columns reversed, left/right insets swapped (same as Rust).
+  /// Columns reversed, left/right insets swapped, freeform pockets mirrored
+  /// inside the box around their windows (same as Rust).
   static PageLayout mirror(PageLayout p) => p.copyWith(
+    freeform: switch (p.freeform) {
+      null => null,
+      final pockets => _mirrorFree(pockets, p.pocketInset),
+    },
     columns: [
       for (final c in p.columns.reversed)
         PocketColumn(
@@ -50,6 +65,22 @@ abstract final class TemplateEdit {
     pocketInset: p.pocketInset.mirrored,
   );
 
+  static List<FreePocket> _mirrorFree(List<FreePocket> pockets, Insets inset) {
+    double right(FreePocket p) => p.xMm + p.spec.windowSize(inset).$1;
+    final min = pockets.map((p) => p.xMm).fold(double.infinity, math.min);
+    final max = pockets.map(right).fold(double.negativeInfinity, math.max);
+    return [
+      for (final p in pockets)
+        FreePocket(
+          name: p.mirrorName ?? p.name,
+          mirrorName: p.mirrorName == null ? null : p.name,
+          xMm: min + max - right(p),
+          yMm: p.yMm,
+          spec: p.spec.copyWith(insetOverride: p.spec.insetOverride?.mirrored),
+        ),
+    ];
+  }
+
   /// All pocket ids of the template.
   static List<String> slotIds(AlbumTemplate t) => [
     ..._ids('L', t.left),
@@ -57,6 +88,12 @@ abstract final class TemplateEdit {
   ];
 
   static Iterable<String> _ids(String p, PageLayout page) sync* {
+    if (page.freeform case final pockets?) {
+      for (final f in pockets) {
+        yield '$p-${f.name}';
+      }
+      return;
+    }
     for (final (c, col) in page.columns.indexed) {
       for (var r = 0; r < col.slots.length; r++) {
         yield '$p-c${c + 1}-r${r + 1}';
@@ -72,6 +109,9 @@ abstract final class TemplateEdit {
 
   /// Which page layout entry defines pocket [id].
   static SlotSource? sourceOf(AlbumTemplate t, String id) {
+    if (_freeSource(t, id) case final free?) {
+      return free.free == -1 ? null : free;
+    }
     final parsed = parseId(id);
     if (parsed == null) return null;
     final (p, c, r) = parsed;
@@ -104,6 +144,39 @@ abstract final class TemplateEdit {
             ? null
             : check(EditPage.right, t.rightCustom!, c, false),
     };
+  }
+
+  /// Source of a pocket on a freeform page; a [SlotSource] with `free: -1`
+  /// when the page is freeform but has no such pocket, null for column pages.
+  static SlotSource? _freeSource(AlbumTemplate t, String id) {
+    if (id.length < 3 || id[1] != '-') return null;
+    final name = id.substring(2);
+    SlotSource? find(EditPage page, PageLayout? layout, bool mirrored) {
+      final pockets = layout?.freeform;
+      if (pockets == null) return null;
+      final i = pockets.indexWhere(
+        (f) => (mirrored ? f.mirrorName ?? f.name : f.name) == name,
+      );
+      return SlotSource(page: page, free: i, mirrored: mirrored);
+    }
+
+    if (id[0] == 'L') return find(EditPage.left, t.left, false);
+    if (id[0] != 'R') return null;
+    return switch (t.rightMode) {
+      RightPageMode.none => null,
+      RightPageMode.same => find(EditPage.left, t.left, false),
+      RightPageMode.mirror => find(EditPage.left, t.left, true),
+      RightPageMode.custom => find(EditPage.right, t.rightCustom, false),
+    };
+  }
+
+  /// Id of the pocket that defines [src], as shown on its own page.
+  static String sourceId(AlbumTemplate t, SlotSource src) {
+    final prefix = src.page == EditPage.right ? 'R' : 'L';
+    if (src.free case final i?) {
+      return '$prefix-${pageOf(t, src.page).freeform![i].name}';
+    }
+    return '$prefix-c${src.column + 1}-r${src.row + 1}';
   }
 
   /// The layout of [page] that the editor changes (right only when custom).
@@ -223,7 +296,11 @@ abstract final class TemplateEdit {
   static SlotSpec? specAt(AlbumTemplate t, String id) {
     final src = sourceOf(t, id);
     if (src == null) return null;
-    final spec = pageOf(t, src.page).columns[src.column].slots[src.row];
+    final page = pageOf(t, src.page);
+    final spec = switch (src.free) {
+      final i? => page.freeform![i].spec,
+      null => page.columns[src.column].slots[src.row],
+    };
     return src.mirrored
         ? spec.copyWith(insetOverride: spec.insetOverride?.mirrored)
         : spec;
@@ -236,10 +313,78 @@ abstract final class TemplateEdit {
     final stored = src.mirrored
         ? spec.copyWith(insetOverride: spec.insetOverride?.mirrored)
         : spec;
+    final page = pageOf(t, src.page);
+    return withPage(t, src.page, switch (src.free) {
+      final i? => setFree(page, i, page.freeform![i].copyWith(spec: stored)),
+      null => setPocket(page, src.column, src.row, stored),
+    });
+  }
+
+  // --- Freeform pages --------------------------------------------------------
+
+  /// Back to the columns the page had before it became freeform.
+  static PageLayout backToColumns(PageLayout p) => p.copyWith(freeform: null);
+
+  static PageLayout setFree(PageLayout p, int i, FreePocket pocket) =>
+      p.copyWith(freeform: [...p.freeform!]..[i] = pocket);
+
+  /// Remove freeform pocket [i]; the last pocket stays (a page needs one).
+  static PageLayout removeFree(PageLayout p, int i) => p.freeform!.length <= 1
+      ? p
+      : p.copyWith(freeform: [...p.freeform!]..removeAt(i));
+
+  /// Add a pocket (a copy of [like], or a 10x15 landscape) below the others,
+  /// one row gap away, named `p<n>`.
+  static PageLayout addFree(PageLayout p, {SlotSpec? like}) {
+    final pockets = p.freeform!;
+    final names = {
+      for (final f in pockets) ...[f.name, ?f.mirrorName],
+    };
+    var n = 1;
+    while (names.contains('p$n')) {
+      n++;
+    }
+    final minX = pockets.map((f) => f.xMm).fold(double.infinity, math.min);
+    final maxY = pockets
+        .map((f) => f.yMm + f.spec.windowSize(p.pocketInset).$2)
+        .fold(double.negativeInfinity, math.max);
+    return p.copyWith(
+      freeform: [
+        ...pockets,
+        FreePocket(
+          name: 'p$n',
+          xMm: pockets.isEmpty ? 0 : minX,
+          yMm: pockets.isEmpty ? 0 : maxY + p.rowGapMm,
+          spec:
+              like ??
+              const SlotSpec(
+                print: standard10x15,
+                orientation: PrintOrientation.landscape,
+              ),
+        ),
+      ],
+    );
+  }
+
+  /// Freeform position of the pocket that defines [src] (as stored).
+  static Offset2 freePosition(AlbumTemplate t, SlotSource src) {
+    final f = pageOf(t, src.page).freeform![src.free!];
+    return (f.xMm, f.yMm);
+  }
+
+  /// Move the freeform pocket that defines [src] to stored position [x], [y].
+  static AlbumTemplate moveFree(
+    AlbumTemplate t,
+    SlotSource src,
+    double x,
+    double y,
+  ) {
+    final page = pageOf(t, src.page);
+    final i = src.free!;
     return withPage(
       t,
       src.page,
-      setPocket(pageOf(t, src.page), src.column, src.row, stored),
+      setFree(page, i, page.freeform![i].copyWith(xMm: x, yMm: y)),
     );
   }
 

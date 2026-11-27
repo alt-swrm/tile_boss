@@ -238,4 +238,4 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
      turning off the background animation or glass blur didn't help; Skia
      is smooth with both on (confirmed on the MacBook, 2026-11-27).
 8. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
-9. **Extras** — Split mode UI, freeform slots, ✅ HEIC (heifer; AVIF later), Windows.
+9. **Extras** — ✅ Split mode UI (Window/Split per group in the Spreads panel), ✅ freeform pockets (per page: "Convert to freeform" keeps every pocket and id; drag with snapping to edges and gaps, Alt places freely; add/duplicate/delete; Mirror/Same follow; "Back to columns"), ✅ HEIC (heifer; AVIF later), Windows.

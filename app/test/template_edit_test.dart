@@ -125,4 +125,121 @@ void main() {
     final r = TemplateEdit.setNudge(reference(), 'R-c1-r1', 1, 1);
     expect(TemplateEdit.setRightMode(r, RightPageMode.none).nudges, isEmpty);
   });
+
+  group('freeform pages', () {
+    // Two converted pockets side by side (portrait c1 at x 0, landscape c2
+    // at x 106) and one new pocket below; insets 2 mm → windows 98×148 and
+    // 148×98.
+    AlbumTemplate freeform([RightPageMode mode = RightPageMode.mirror]) {
+      final r = reference();
+      return r.copyWith(
+        rightMode: mode,
+        left: r.left.copyWith(
+          pocketInset: InsetsX.all(2),
+          freeform: [
+            FreePocket(
+              name: 'c1-r1',
+              mirrorName: 'c2-r1',
+              xMm: 0,
+              yMm: 0,
+              spec: portrait(
+                const Insets(top: 2, right: 5, bottom: 2, left: 1),
+              ),
+            ),
+            FreePocket(
+              name: 'c2-r1',
+              mirrorName: 'c1-r1',
+              xMm: 106,
+              yMm: 0,
+              spec: landscape(),
+            ),
+            FreePocket(name: 'p1', xMm: 10, yMm: 160, spec: landscape()),
+          ],
+        ),
+      );
+    }
+
+    test('ids use the pocket names; a mirrored page uses mirror names', () {
+      expect(TemplateEdit.slotIds(freeform()), [
+        'L-c1-r1', 'L-c2-r1', 'L-p1', //
+        'R-c2-r1', 'R-c1-r1', 'R-p1',
+      ]);
+      expect(TemplateEdit.slotIds(freeform(RightPageMode.same)), [
+        'L-c1-r1', 'L-c2-r1', 'L-p1', 'R-c1-r1', 'R-c2-r1', 'R-p1', //
+      ]);
+    });
+
+    test('mirror flips positions inside the window box and swaps insets', () {
+      final m = TemplateEdit.mirror(freeform().left).freeform!;
+      // Box: x 0 … 254 (c2's window ends at 106 + 148). c1 (98 wide, with
+      // its own 1 + 5 mm side edges → 96 wide) lands at 254 - 96 = 158.
+      final c1 = m.firstWhere((f) => f.name == 'c2-r1');
+      expect(c1.mirrorName, 'c1-r1');
+      expect(c1.xMm, closeTo(254 - 96, 1e-9));
+      expect(c1.spec.insetOverride!.left, 5);
+      expect(m.firstWhere((f) => f.name == 'c1-r1').xMm, 0);
+      final p1 = m.firstWhere((f) => f.name == 'p1');
+      expect((p1.mirrorName, p1.xMm), (null, 254 - 10 - 148));
+      expect(
+        TemplateEdit.mirror(TemplateEdit.mirror(freeform().left)).freeform,
+        freeform().left.freeform,
+      );
+    });
+
+    test('sources: own page, mirrored and same copies, unknown names', () {
+      final t = freeform();
+      final own = TemplateEdit.sourceOf(t, 'L-p1')!;
+      expect((own.page, own.free, own.mirrored), (EditPage.left, 2, false));
+      // R-c1-r1 on the mirrored page is left pocket c2-r1.
+      final m = TemplateEdit.sourceOf(t, 'R-c1-r1')!;
+      expect((m.free, m.mirrored), (1, true));
+      expect(TemplateEdit.sourceId(t, m), 'L-c2-r1');
+      final same = TemplateEdit.sourceOf(
+        freeform(RightPageMode.same),
+        'R-c1-r1',
+      )!;
+      expect((same.free, same.mirrored), (0, false));
+      expect(TemplateEdit.sourceOf(t, 'L-c1-r2'), isNull);
+      expect(TemplateEdit.sourceOf(t, 'L-p9'), isNull);
+      // Mirrored copy shows mirrored insets; setting it stores them back.
+      final spec = TemplateEdit.specAt(t, 'R-c2-r1')!;
+      expect(spec.insetOverride!.right, 1);
+      final t2 = TemplateEdit.setSpecAt(
+        t,
+        'R-c2-r1',
+        spec.copyWith(orientation: PrintOrientation.landscape),
+      );
+      expect(t2.left.freeform![0].spec.orientation, PrintOrientation.landscape);
+      expect(t2.left.freeform![0].spec.insetOverride!.right, 5);
+    });
+
+    test('add, move, remove, back to columns', () {
+      var t = freeform();
+      var page = TemplateEdit.addFree(t.left, like: portrait());
+      final added = page.freeform!.last;
+      // Below the lowest window (p1: 160 + 98) one row gap (5) away.
+      expect((added.name, added.xMm, added.yMm), ('p2', 0.0, 263.0));
+      expect(added.spec.orientation, PrintOrientation.portrait);
+      expect(TemplateEdit.addFree(page).freeform!.last.name, 'p3');
+
+      t = TemplateEdit.withPage(t, EditPage.left, page);
+      final src = TemplateEdit.sourceOf(t, 'L-p2')!;
+      t = TemplateEdit.moveFree(t, src, 300, 12);
+      expect(TemplateEdit.freePosition(t, src), (300.0, 12.0));
+
+      page = TemplateEdit.removeFree(t.left, 3);
+      expect(page.freeform!.map((f) => f.name), ['c1-r1', 'c2-r1', 'p1']);
+      // A nudge on a removed pocket is pruned.
+      t = TemplateEdit.setNudge(t, 'L-p2', 1, 1);
+      expect(TemplateEdit.withPage(t, EditPage.left, page).nudges, isEmpty);
+      // The last pocket can't be removed.
+      var one = page;
+      one = TemplateEdit.removeFree(TemplateEdit.removeFree(one, 0), 0);
+      expect(TemplateEdit.removeFree(one, 0).freeform, hasLength(1));
+
+      final back = TemplateEdit.backToColumns(page);
+      expect(back.freeform, isNull);
+      expect(back.columns.map((c) => c.slots.length), [2, 3]);
+    });
+  });
 }

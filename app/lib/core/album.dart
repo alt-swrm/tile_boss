@@ -44,15 +44,47 @@ extension PageLayoutCopy on PageLayout {
     double? columnGapMm,
     double? rowGapMm,
     Insets? pocketInset,
+    Object? freeform = _unset,
   }) => PageLayout(
     columns: columns ?? this.columns,
     columnGapMm: columnGapMm ?? this.columnGapMm,
     rowGapMm: rowGapMm ?? this.rowGapMm,
     pocketInset: pocketInset ?? this.pocketInset,
+    freeform: identical(freeform, _unset)
+        ? this.freeform
+        : freeform as List<FreePocket>?,
+  );
+}
+
+extension FreePocketCopy on FreePocket {
+  FreePocket copyWith({
+    String? name,
+    Object? mirrorName = _unset,
+    double? xMm,
+    double? yMm,
+    SlotSpec? spec,
+  }) => FreePocket(
+    name: name ?? this.name,
+    mirrorName: identical(mirrorName, _unset)
+        ? this.mirrorName
+        : mirrorName as String?,
+    xMm: xMm ?? this.xMm,
+    yMm: yMm ?? this.yMm,
+    spec: spec ?? this.spec,
   );
 }
 
 extension SlotSpecCopy on SlotSpec {
+  /// Visible window (width, height): the print minus the hidden edges (as
+  /// Rust's `SlotSpec::window_size`).
+  (double, double) windowSize(Insets pageInset) {
+    final i = insetOverride ?? pageInset;
+    final (w, h) = orientation == PrintOrientation.portrait
+        ? (this.print.shortMm, this.print.longMm)
+        : (this.print.longMm, this.print.shortMm);
+    return (w - i.left - i.right, h - i.top - i.bottom);
+  }
+
   SlotSpec copyWith({
     PrintSize? print,
     PrintOrientation? orientation,
