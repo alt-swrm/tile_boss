@@ -26,6 +26,13 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<!-- Skia, not Impeller: on the Intel MacBook Impeller made everything lag
+	     (tab switches, resizing, dragging photos), with or without the
+	     animated background and glass blur; Skia (Metal) is smooth. Flutter
+	     3.47; recheck after upgrades and on Apple Silicon. Delete this key to
+	     compare. Linux does the same in its runner (TB_IMPELLER=1). -->
+	<key>FLTEnableImpeller</key>
+	<false/>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Tile Boss opens photos and saves prints and projects in folders you choose.</string>
 	<key>NSDocumentsFolderUsageDescription</key>

@@ -104,7 +104,7 @@ jobs:
           # framework; Dart looks the FRB entry points up by name.
           nm -gU "$core" | grep -q frbgen_tile_boss_ \
             || { echo "::error::Rust core symbols missing from tile_core.framework"; exit 1; }
-          plutil -p "$app/Contents/Info.plist" | grep -E 'CFBundle(Identifier|ShortVersionString|Version)|LSMinimum'
+          plutil -p "$app/Contents/Info.plist" | grep -E 'CFBundle(Identifier|ShortVersionString|Version)|LSMinimum|FLTEnableImpeller'
           codesign --verify --deep --strict "$app" && codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier'
           name="tile-boss-$VERSION_NAME-$BUILD_NUMBER-macos-x64.zip"
           ditto -c -k --keepParent "$app" "$GITHUB_WORKSPACE/$name"

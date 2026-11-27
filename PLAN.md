@@ -232,6 +232,10 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
      purpose strings, `ARCHS = x86_64` in Release, window size, places,
      `PlatformKeys` (Cmd/Backspace/Cmd+↑) + `PlatformMenuBar`, icon
      (`tool/mac/make_icon.py`), macOS clippy step in `tool/test_all.sh`.
-     Not yet built or run on a Mac.
+     Built on GitHub Actions (`.github/workflows/macos.yml`, tests pass there).
+   - *Rendering:* Skia (`FLTEnableImpeller` = false in `Info.plist`). On the
+     Intel MacBook Impeller lagged everywhere (tabs, resize, dragging), and
+     turning off the background animation or glass blur didn't help; Skia
+     is smooth.
 8. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
 9. **Extras** — Split mode UI, freeform slots, ✅ HEIC (heifer; AVIF later), Windows.
