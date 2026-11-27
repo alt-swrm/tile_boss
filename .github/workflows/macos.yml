@@ -31,7 +31,6 @@ env:
   # are cached per Cargo.lock, so only tile_core itself recompiles. Explicit
   # restore/save steps: the cache is kept even when the tests fail.
   PODS_BUILD: app/build/macos/Build/Intermediates.noindex/Pods.build
-  RUST_CACHE_KEY: rust-${{ hashFiles('rust/tile_core/Cargo.lock', 'rust/tile_core/Cargo.toml') }}
 
 jobs:
   macos:
@@ -44,6 +43,7 @@ jobs:
         run: |
           echo "BUILD_NUMBER=$(tool/build_number.sh)" >> "$GITHUB_ENV"
           echo "VERSION_NAME=$(sed -n 's/^version: *//p' app/pubspec.yaml | cut -d+ -f1)" >> "$GITHUB_ENV"
+          echo "RUST_CACHE_KEY=rust-${{ hashFiles('rust/tile_core/Cargo.lock', 'rust/tile_core/Cargo.toml') }}" >> "$GITHUB_ENV"
 
       # x86_64 for the release, the host (arm64) for the debug test build.
       - name: Rust
