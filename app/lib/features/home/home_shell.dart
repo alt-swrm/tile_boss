@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/doc_types.dart';
 import '../../core/platform_keys.dart';
 import '../../core/state.dart';
 import '../../core/widgets/fade_indexed_stack.dart';
@@ -15,6 +16,7 @@ import '../photos/photos_page.dart';
 import '../settings/settings_page.dart';
 import '../spreads/spreads_page.dart';
 import '../template/template_page.dart';
+import 'open_docs.dart';
 
 /// Rail on wide windows, bottom bar on narrow ones.
 const _wideLayout = 1000.0;
@@ -70,6 +72,28 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         }
       }
     });
+    // Documents from the command line (Linux, Files) or from Finder.
+    final docs = docsFromArgs(ref.read(launchArgsProvider));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openDocs(docs);
+      SystemOpenRequests.listen(_openDocs);
+    });
+  }
+
+  /// Open each of [paths]; the last one decides the tab shown.
+  Future<void> _openDocs(List<String> paths) async {
+    if (paths.isEmpty) return;
+    final open = docOpener(ref);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    for (final p in paths) {
+      try {
+        final tab = await open(p);
+        if (mounted) _select(tab == DocTab.album ? 1 : 2);
+      } catch (e) {
+        messenger?.showSnackBar(SnackBar(content: Text('Cannot open $p: $e')));
+      }
+    }
   }
 
   @override

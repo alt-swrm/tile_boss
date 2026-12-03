@@ -43,7 +43,7 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 appdir="$work/TileBoss.AppDir"
-mkdir -p "$appdir/usr/share/applications" \
+mkdir -p "$appdir/usr/share/applications" "$appdir/usr/share/mime/packages" \
   "$appdir/usr/share/icons/hicolor/scalable/apps" \
   "$appdir/usr/share/icons/hicolor/256x256/apps"
 # The Flutter bundle as it is: the runner finds lib/ and data/ next to its
@@ -53,6 +53,7 @@ ln -s tile_boss "$appdir/AppRun"
 cp "$PACKAGING/$APP_ID.desktop" "$appdir/"
 cp "$PACKAGING/$APP_ID.desktop" "$appdir/usr/share/applications/"
 cp "$PACKAGING/$APP_ID.svg" "$appdir/usr/share/icons/hicolor/scalable/apps/"
+cp "$PACKAGING/$APP_ID.xml" "$appdir/usr/share/mime/packages/"
 rsvg-convert -w 256 -h 256 "$PACKAGING/$APP_ID.svg" \
   -o "$appdir/usr/share/icons/hicolor/256x256/apps/$APP_ID.png"
 cp "$appdir/usr/share/icons/hicolor/256x256/apps/$APP_ID.png" "$appdir/$APP_ID.png"

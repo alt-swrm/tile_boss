@@ -1,19 +1,17 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/file_dialogs.dart';
 
 import '../../core/album.dart';
+import '../../core/doc_types.dart';
 import '../../core/state.dart';
 import '../../core/template_edit.dart';
 import '../../core/template_library.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/mm_field.dart';
-
-const templateTypes = XTypeGroup(label: 'Album template', extensions: ['json']);
 
 AlbumTemplate _template(WidgetRef ref) => ref.read(templateProvider);
 
@@ -69,7 +67,8 @@ class _LibraryCardState extends ConsumerState<LibraryCard> {
 
   Future<void> _import() async {
     final f = await FileDialogs.openFile(ref, DialogKind.template, const [
-      templateTypes,
+      layoutTypes,
+      olderJsonTypes,
     ]);
     if (f == null) return;
     try {
@@ -81,12 +80,20 @@ class _LibraryCardState extends ConsumerState<LibraryCard> {
 
   Future<void> _export() async {
     final t = _template(ref);
-    final loc = await FileDialogs.saveLocation(ref, DialogKind.template, const [
-      templateTypes,
-    ], suggestedName: '${t.name.replaceAll(RegExp(r'[^\w\- ]'), '_')}.json');
+    final loc = await FileDialogs.saveLocation(
+      ref,
+      DialogKind.template,
+      const [layoutTypes],
+      suggestedName: suggestName(
+        null,
+        t.name.replaceAll(RegExp(r'[^\w\- ]'), '_'),
+        layoutExt,
+      ),
+    );
     if (loc == null) return;
-    await File(loc.path).writeAsString(templateToJson(template: t));
-    if (mounted) setState(() => _message = 'Exported to ${loc.path}');
+    final path = ensureExt(loc.path, layoutExt);
+    await File(path).writeAsString(templateToJson(template: t));
+    if (mounted) setState(() => _message = 'Exported to $path');
   }
 
   @override
