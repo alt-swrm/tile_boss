@@ -1,10 +1,8 @@
 //! Decoding, orientation and high-quality downscaling.
 
-mod cache;
 pub mod heif;
 mod sniff;
 
-pub use cache::load_cached;
 pub use sniff::{sniff, sniff_bytes, FileKind};
 
 use std::path::Path;

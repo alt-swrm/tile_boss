@@ -13,7 +13,8 @@ export 'settings.dart';
 /// Longest side of the on-screen preview decoded from a source photo.
 const previewMaxSide = 2048;
 
-/// A decoded source photo (full-res stays in Rust) and its GPU preview.
+/// An opened source photo (preview-size pixels in Rust, full size read only
+/// by the exporter) and its GPU preview.
 class Photo {
   Photo({required this.source, required this.preview, required this.previewMs});
 

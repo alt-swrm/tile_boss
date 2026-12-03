@@ -3553,7 +3553,8 @@ class SourceImageImpl extends RustOpaque implements SourceImage {
   String get path =>
       RustLib.instance.api.crateApiImageSourceImagePath(that: this);
 
-  /// Downscale so the longest side is at most `max_side` px.
+  /// Downscale so the longest side is at most `max_side` px (and at most
+  /// [`OPEN_MAX_SIDE`]: the pixels kept when the photo was opened).
   Future<PreviewImage> preview({required int maxSide}) => RustLib.instance.api
       .crateApiImageSourceImagePreview(that: this, maxSide: maxSide);
 

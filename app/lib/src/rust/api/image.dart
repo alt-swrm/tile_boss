@@ -9,8 +9,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `elapsed_ms`
 
-/// Decode an image file (JPEG/PNG/WebP/TIFF) and apply its EXIF orientation.
-/// Shares the decode with the exporter through the image cache.
+/// Open an image file (JPEG/PNG/WebP/TIFF/HEIC) with its EXIF orientation
+/// applied: size from the header, pixels decoded at preview size (JPEGs
+/// straight from the DCT data).
 Future<SourceImage> openImage({required String path}) =>
     RustLib.instance.api.crateApiImageOpenImage(path: path);
 
@@ -22,7 +23,8 @@ abstract class SourceImage implements RustOpaqueInterface {
 
   String get path;
 
-  /// Downscale so the longest side is at most `max_side` px.
+  /// Downscale so the longest side is at most `max_side` px (and at most
+  /// [`OPEN_MAX_SIDE`]: the pixels kept when the photo was opened).
   Future<PreviewImage> preview({required int maxSide});
 
   int get width;
