@@ -44,7 +44,13 @@ esac
 
 RESULTS=()
 FAILED=0
-LOG_DIR="$(mktemp -d -t tile-boss-tests-XXXX)"
+# TB_TEST_LOG_DIR keeps the logs in a known place (CI uploads them).
+if [ -n "${TB_TEST_LOG_DIR:-}" ]; then
+  LOG_DIR="$TB_TEST_LOG_DIR"
+  mkdir -p "$LOG_DIR"
+else
+  LOG_DIR="$(mktemp -d -t tile-boss-tests-XXXX)"
+fi
 
 # step <name> <command...>: runs the command, logs output, records PASS/FAIL
 # (exit code 3 means everything was skipped).
@@ -64,6 +70,8 @@ step() {
   else
     printf 'FAIL  (%ss)  log: %s\n' $((SECONDS - start)) "$log"
     tail -n 25 "$log" | sed 's/^/    │ /'
+    # Which tests failed (the tail often shows only a stack trace).
+    grep -E '^(❌|.*\[E\]$)' "$log" | head -n 20 | sed 's/^/    ✗ /' || true
     RESULTS+=("FAIL  $name")
     FAILED=1
   fi

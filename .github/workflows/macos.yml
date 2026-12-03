@@ -130,7 +130,17 @@ jobs:
 
       - name: Tests
         if: github.event_name == 'push' || inputs.tests
+        env:
+          TB_TEST_LOG_DIR: ${{ runner.temp }}/test-logs
         run: tool/test_all.sh --flutter-only
+
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs
+          path: ${{ runner.temp }}/test-logs
+          retention-days: 14
 
       - name: Save Rust build (debug, tests)
         if: always() && (github.event_name == 'push' || inputs.tests) && steps.rust-debug.outputs.cache-hit != 'true'
