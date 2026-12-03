@@ -27,3 +27,9 @@ cd ../rust/tile_core
 cargo test
 cargo run --release --example bench_preview -- photo.jpg 2048
 ```
+
+## License
+
+[Apache License 2.0](LICENSE). Free for any use, including commercial;
+redistributions and derivative works must keep the [NOTICE](NOTICE) file
+crediting the author.
