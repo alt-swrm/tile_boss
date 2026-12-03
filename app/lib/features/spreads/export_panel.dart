@@ -26,15 +26,12 @@ class _ExportPanelState extends ConsumerState<ExportPanel> {
   double? _progress;
   String? _status;
   ExportReport? _report;
-  List<AssembledSpread> _assembled = const [];
+  ExportResult? _result;
   String? _error;
 
   @override
   void dispose() {
     _prefix.dispose();
-    for (final a in _assembled) {
-      a.dispose();
-    }
     super.dispose();
   }
 
@@ -62,35 +59,33 @@ class _ExportPanelState extends ConsumerState<ExportPanel> {
       _progress = null;
       _status = 'Rendering…';
       _report = null;
+      _result = null;
       _error = null;
     });
     try {
       final report = await job();
       if (!mounted) return;
+      final result = ExportResult(template, report);
       setState(() {
         _report = report;
-        _status = 'Assembling preview…';
+        _result = result;
+        _status = 'Saving spread maps…';
         _progress = null;
       });
-      final assembled = await assembleReport(template, report);
-      await saveAssemblyMaps(assembled, outDir);
-      if (!mounted) {
-        for (final a in assembled) {
-          a.dispose();
-        }
-        return;
-      }
-      final old = _assembled;
+      await saveAssemblyMaps(
+        result,
+        outDir,
+        progress: (done, total) {
+          if (mounted) setState(() => _progress = done / total);
+        },
+      );
+      if (!mounted) return;
       setState(() {
-        _assembled = assembled;
         _busy = false;
         _status = null;
       });
-      for (final a in old) {
-        a.dispose();
-      }
       // Not busy while the preview is open (no spinner behind the dialog).
-      await AssemblyDialog.show(context, assembled);
+      await AssemblyDialog.show(context, result);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -232,12 +227,12 @@ class _ExportPanelState extends ConsumerState<ExportPanel> {
                   style: text.bodySmall?.copyWith(color: scheme.error),
                 ),
               ),
-            if (_assembled.isNotEmpty)
+            if (_result case final result? when result.spreads.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   key: const Key('show-result'),
-                  onPressed: () => AssemblyDialog.show(context, _assembled),
+                  onPressed: () => AssemblyDialog.show(context, result),
                   icon: const Icon(Icons.visibility_outlined),
                   label: const Text('Show result'),
                 ),

@@ -308,9 +308,13 @@ void main() {
 
     // Export both spreads → preview dialog, maps on disk.
     await tester.tap(find.byKey(const Key('export')));
-    await pumpUntil(tester, find.byKey(const Key('assembly-dialog')));
+    await pumpUntil(tester, find.byKey(const Key('assembled-spread')));
     await tester.pumpAndSettle();
     await maybeScreenshot(tester, root, 'assembly_dialog');
+    // Another spread is assembled when picked.
+    await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+    await pumpUntil(tester, find.byKey(const Key('assembled-spread')));
+    expect(find.text('Spread 2'), findsOneWidget);
     expect(File('${out.path}/10x15/s01_R-c2-r2.jpg').existsSync(), isTrue);
     expect(File('${out.path}/10x15/s02_L-c1-r1.jpg').existsSync(), isTrue);
     expect(File('${out.path}/10x15/s02_R-c1-r1.jpg').existsSync(), isFalse);
@@ -322,7 +326,7 @@ void main() {
 
     // Calibration sheet gets its own preview and map.
     await tester.tap(find.byKey(const Key('calibration')));
-    await pumpUntil(tester, find.byKey(const Key('assembly-dialog')));
+    await pumpUntil(tester, find.byKey(const Key('assembled-spread')));
     await tester.pumpAndSettle();
     await maybeScreenshot(tester, root, 'calibration_preview');
     expect(File('${out.path}/assembly/calibration.png').existsSync(), isTrue);

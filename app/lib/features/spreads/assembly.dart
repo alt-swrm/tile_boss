@@ -10,85 +10,111 @@ import '../../core/rust_image.dart';
 /// Resolution of assembled previews and saved maps.
 const assemblyPxPerMm = 4.0;
 
-/// One spread put back together from its exported files.
-class AssembledSpread {
-  AssembledSpread({
-    required this.spreadNo,
-    required this.image,
-    required this.files,
-    required this.layout,
-  });
+/// The exported files of one spread (no pixels: those are assembled when
+/// a map is saved or the spread is shown).
+class SpreadFiles {
+  const SpreadFiles({required this.spreadNo, required this.files});
 
   /// 1-based spread number, 0 for a calibration set.
   final int spreadNo;
-  final ui.Image image;
   final List<ExportedFile> files;
+
+  String get title => spreadNo == 0 ? 'Calibration' : 'Spread $spreadNo';
+
+  /// File name of its map in `assembly/`.
+  String get mapName =>
+      spreadNo == 0 ? 'calibration' : 's${spreadNo.toString().padLeft(2, '0')}';
+}
+
+/// What an export wrote, by spread, with the album it was exported for.
+class ExportResult {
+  ExportResult(this.template, ExportReport report)
+    : layout = resolveTemplate(template: template),
+      spreads = _bySpread(report);
+
+  final AlbumTemplate template;
+
+  /// Pocket geometry the files were exported for.
+  final ResolvedSpread layout;
+  final List<SpreadFiles> spreads;
+
+  static List<SpreadFiles> _bySpread(ExportReport report) {
+    final by = <int, List<ExportedFile>>{};
+    for (final f in report.files) {
+      (by[f.spread] ??= []).add(f);
+    }
+    return [
+      for (final no in by.keys.toList()..sort())
+        SpreadFiles(spreadNo: no, files: by[no]!),
+    ];
+  }
+
+  /// Put spread [s] back together from its files on disk.
+  Future<AssembledSpread> assemble(SpreadFiles s) async {
+    final preview = await assembleSpread(
+      template: template,
+      tiles: [
+        for (final f in s.files) AssemblyTile(slotId: f.slotId, path: f.path),
+      ],
+      pxPerMm: assemblyPxPerMm,
+    );
+    return AssembledSpread(
+      spread: s,
+      image: await previewToUiImage(preview),
+      layout: layout,
+    );
+  }
+}
+
+/// One spread put back together from its exported files.
+class AssembledSpread {
+  AssembledSpread({
+    required this.spread,
+    required this.image,
+    required this.layout,
+  });
+
+  final SpreadFiles spread;
+  final ui.Image image;
 
   /// Pocket geometry the files were exported for.
   final ResolvedSpread layout;
 
-  String get title => spreadNo == 0 ? 'Calibration' : 'Spread $spreadNo';
+  List<ExportedFile> get files => spread.files;
 
   void dispose() => image.dispose();
 }
 
-/// Assemble every spread in [report] from the files on disk.
-Future<List<AssembledSpread>> assembleReport(
-  AlbumTemplate template,
-  ExportReport report,
-) async {
-  final layout = resolveTemplate(template: template);
-  final bySpread = <int, List<ExportedFile>>{};
-  for (final f in report.files) {
-    (bySpread[f.spread] ??= []).add(f);
-  }
-  final out = <AssembledSpread>[];
-  for (final no in bySpread.keys.toList()..sort()) {
-    final files = bySpread[no]!;
-    final preview = await assembleSpread(
-      template: template,
-      tiles: [
-        for (final f in files) AssemblyTile(slotId: f.slotId, path: f.path),
-      ],
-      pxPerMm: assemblyPxPerMm,
-    );
-    out.add(
-      AssembledSpread(
-        spreadNo: no,
-        image: await previewToUiImage(preview),
-        files: files,
-        layout: layout,
-      ),
-    );
-  }
-  return out;
-}
-
 /// Write `<outDir>/assembly/<name>.png` per spread: the assembled spread
-/// with the file name printed on each pocket.
+/// with the file name printed on each pocket. One spread at a time, so only
+/// one assembled image is in memory; [progress] gets (done, total).
 Future<List<String>> saveAssemblyMaps(
-  List<AssembledSpread> spreads,
-  String outDir,
-) async {
+  ExportResult result,
+  String outDir, {
+  void Function(int done, int total)? progress,
+}) async {
   final paths = <String>[];
-  for (final a in spreads) {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    canvas.drawImage(a.image, Offset.zero, Paint());
-    paintAssemblyLabels(canvas, a, 1);
-    final img = await recorder.endRecording().toImage(
-      a.image.width,
-      a.image.height,
-    );
-    final png = await img.toByteData(format: ui.ImageByteFormat.png);
-    img.dispose();
-    final name = a.spreadNo == 0
-        ? 'calibration'
-        : 's${a.spreadNo.toString().padLeft(2, '0')}';
-    final file = File('$outDir/assembly/$name.png');
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(png!.buffer.asUint8List());
-    paths.add(file.path);
+  for (final (i, s) in result.spreads.indexed) {
+    final a = await result.assemble(s);
+    try {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawImage(a.image, Offset.zero, Paint());
+      paintAssemblyLabels(canvas, a, 1);
+      final img = await recorder.endRecording().toImage(
+        a.image.width,
+        a.image.height,
+      );
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      img.dispose();
+      final file = File('$outDir/assembly/${s.mapName}.png');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(png!.buffer.asUint8List());
+      paths.add(file.path);
+    } finally {
+      a.dispose();
+    }
+    progress?.call(i + 1, result.spreads.length);
   }
   return paths;
 }
@@ -137,19 +163,18 @@ void paintAssemblyLabels(Canvas canvas, AssembledSpread a, double scale) {
   }
 }
 
-/// Full-screen preview of assembled spreads, zoomable, labels toggleable.
+/// Full-screen preview of exported spreads, zoomable, labels toggleable.
+/// Only the spread shown is assembled (and kept in memory).
 class AssemblyDialog extends StatefulWidget {
-  const AssemblyDialog({super.key, required this.spreads});
+  const AssemblyDialog({super.key, required this.result});
 
-  final List<AssembledSpread> spreads;
+  final ExportResult result;
 
-  static Future<void> show(
-    BuildContext context,
-    List<AssembledSpread> spreads,
-  ) => showDialog(
-    context: context,
-    builder: (_) => AssemblyDialog(spreads: spreads),
-  );
+  static Future<void> show(BuildContext context, ExportResult result) =>
+      showDialog(
+        context: context,
+        builder: (_) => AssemblyDialog(result: result),
+      );
 
   @override
   State<AssemblyDialog> createState() => _AssemblyDialogState();
@@ -158,10 +183,49 @@ class AssemblyDialog extends StatefulWidget {
 class _AssemblyDialogState extends State<AssemblyDialog> {
   int _index = 0;
   bool _labels = true;
+  AssembledSpread? _shown;
+  Object? _error;
+
+  /// Bumped per request, so a slow assembly doesn't replace a newer one.
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _show(0);
+  }
+
+  @override
+  void dispose() {
+    _shown?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _show(int i) async {
+    final request = ++_request;
+    setState(() {
+      _index = i;
+      _error = null;
+    });
+    try {
+      final a = await widget.result.assemble(widget.result.spreads[i]);
+      if (!mounted || request != _request) {
+        a.dispose();
+        return;
+      }
+      final old = _shown;
+      setState(() => _shown = a);
+      old?.dispose();
+    } catch (e) {
+      if (mounted && request == _request) setState(() => _error = e);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final a = widget.spreads[_index];
+    final spreads = widget.result.spreads;
+    final s = spreads[_index];
+    final a = _shown?.spread == s ? _shown : null;
     return Dialog(
       key: const Key('assembly-dialog'),
       insetPadding: const EdgeInsets.all(24),
@@ -174,23 +238,23 @@ class _AssemblyDialogState extends State<AssemblyDialog> {
           children: [
             Row(
               children: [
-                Text(a.title, style: Theme.of(context).textTheme.titleLarge),
+                Text(s.title, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(width: 16),
-                if (widget.spreads.length > 1)
+                if (spreads.length > 1)
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          for (final (i, s) in widget.spreads.indexed)
+                          for (final (i, sp) in spreads.indexed)
                             Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
                                 label: Text(
-                                  s.spreadNo == 0 ? 'Cal' : '${s.spreadNo}',
+                                  sp.spreadNo == 0 ? 'Cal' : '${sp.spreadNo}',
                                 ),
                                 selected: i == _index,
-                                onSelected: (_) => setState(() => _index = i),
+                                onSelected: (_) => _show(i),
                               ),
                             ),
                         ],
@@ -218,15 +282,22 @@ class _AssemblyDialogState extends State<AssemblyDialog> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: InteractiveViewer(
-                maxScale: 8,
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: a.image.width / a.image.height,
-                    child: CustomPaint(painter: _AssemblyPainter(a, _labels)),
-                  ),
-                ),
-              ),
+              child: _error != null
+                  ? Center(child: Text('Cannot assemble ${s.title}: $_error'))
+                  : a == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : InteractiveViewer(
+                      maxScale: 8,
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: a.image.width / a.image.height,
+                          child: CustomPaint(
+                            key: const Key('assembled-spread'),
+                            painter: _AssemblyPainter(a, _labels),
+                          ),
+                        ),
+                      ),
+                    ),
             ),
           ],
         ),
