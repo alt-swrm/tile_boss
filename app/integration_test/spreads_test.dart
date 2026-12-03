@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -270,6 +271,21 @@ void main() {
       group().placement!.mmPerPx,
       closeTo(moved.mmPerPx * math.exp(200 / 500), 1e-9),
     );
+
+    // Shift+scroll rotates (2° per 53 px wheel notch), its own undo step.
+    final zoomed = group().placement!;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 53)));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(
+      group().placement!.rotationDeg,
+      closeTo(zoomed.rotationDeg + 2, 1e-9),
+    );
+    expect(group().placement!.mmPerPx, closeTo(zoomed.mmPerPx, 1e-9));
+    await tester.tap(find.byKey(const Key('undo')));
+    await tester.pumpAndSettle();
+    expect(group().placement, zoomed);
     await maybeScreenshot(tester, root, 'spreads_edited');
 
     // Undo twice → back to auto fit; redo once → drag again.

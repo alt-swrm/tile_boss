@@ -71,7 +71,8 @@ class SelectionPanel extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Click a pocket; Shift/${PlatformKeys.primaryName}+click adds more.',
+            'Click a pocket; Shift/${PlatformKeys.primaryName}+click adds more, '
+            '${PlatformKeys.label('A')} selects all.',
             style: text.bodySmall,
           ),
           const SizedBox(height: 8),

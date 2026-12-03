@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show AppExitType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import '../settings/settings_page.dart';
 import '../spreads/spreads_page.dart';
 import '../template/template_page.dart';
 import 'open_docs.dart';
+import 'shortcuts_dialog.dart';
 
 /// Rail on wide windows, bottom bar on narrow ones.
 const _wideLayout = 1000.0;
@@ -54,6 +56,38 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _select(int i) => setState(() => _tab = i);
+
+  void _openPhotos() {
+    _select(0);
+    pickPhotos(context, ref);
+  }
+
+  void _quit() =>
+      ServicesBinding.instance.exitApplication(AppExitType.cancelable);
+
+  /// Ctrl/Cmd+A on Spreads selects every pocket of the spread, unless a
+  /// text field has the focus (then it selects the text, as usual).
+  KeyEventResult _selectAllKey(FocusNode _, KeyEvent e) {
+    final keys = HardwareKeyboard.instance;
+    final primary = PlatformKeys.apple
+        ? keys.isMetaPressed
+        : keys.isControlPressed;
+    if (e is! KeyDownEvent ||
+        e.logicalKey != LogicalKeyboardKey.keyA ||
+        !primary ||
+        keys.isShiftPressed ||
+        keys.isAltPressed ||
+        _tab != 2 ||
+        PlatformKeys.editingText) {
+      return KeyEventResult.ignored;
+    }
+    final spread = ref.read(resolvedSpreadProvider).spread;
+    if (spread == null) return KeyEventResult.ignored;
+    ref.read(editorProvider.notifier).select({
+      for (final s in spread.slots) s.id,
+    });
+    return KeyEventResult.handled;
+  }
 
   /// New project (asks about unsaved changes), then the Photos tab.
   Future<void> _newProject() async {
@@ -122,9 +156,27 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!PlatformKeys.apple)
           PlatformKeys.primary(LogicalKeyboardKey.keyY): project.redo,
         for (final key in PlatformKeys.delete) key: _deleteSelection,
+        // On macOS the menu bar has these (key equivalents).
+        if (!Platform.isMacOS) ...{
+          PlatformKeys.primary(LogicalKeyboardKey.keyO): _openPhotos,
+          PlatformKeys.primary(LogicalKeyboardKey.keyN): _newProject,
+          PlatformKeys.primary(LogicalKeyboardKey.keyO, shift: true): () =>
+              openProject(ref),
+          PlatformKeys.primary(LogicalKeyboardKey.keyS): () => saveProject(ref),
+          PlatformKeys.primary(LogicalKeyboardKey.keyS, shift: true): () =>
+              saveProject(ref, ask: true),
+          PlatformKeys.primary(LogicalKeyboardKey.comma): () =>
+              _select(_settingsTab),
+          PlatformKeys.primary(LogicalKeyboardKey.keyQ): _quit,
+          const SingleActivator(LogicalKeyboardKey.f1): () =>
+              showShortcuts(context),
+          const CharacterActivator('?', control: true): () =>
+              showShortcuts(context),
+        },
       },
       child: Focus(
         autofocus: true,
+        onKeyEvent: _selectAllKey,
         child: GradientBackground(
           child: LayoutBuilder(
             builder: (context, c) {
@@ -256,10 +308,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               _newProject,
               cmd(LogicalKeyboardKey.keyN, meta: true),
             ),
-            item('Open Photos…', () {
-              _select(0);
-              pickPhotos(context, ref);
-            }, cmd(LogicalKeyboardKey.keyO, meta: true)),
+            item(
+              'Open Photos…',
+              _openPhotos,
+              cmd(LogicalKeyboardKey.keyO, meta: true),
+            ),
             item(
               'Open Project…',
               () => openProject(ref),
@@ -269,6 +322,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               'Save Project',
               () => saveProject(ref),
               cmd(LogicalKeyboardKey.keyS, meta: true),
+            ),
+            item(
+              'Save Project As…',
+              () => saveProject(ref, ask: true),
+              cmd(LogicalKeyboardKey.keyS, meta: true, shift: true),
             ),
           ],
         ),
@@ -291,6 +349,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               PlatformProvidedMenuItemType.zoomWindow,
             ]),
             provided([PlatformProvidedMenuItemType.toggleFullScreen]),
+          ],
+        ),
+        PlatformMenu(
+          label: 'Help',
+          menus: [
+            item(
+              'Keyboard Shortcuts',
+              () => showShortcuts(context),
+              const CharacterActivator('?', meta: true),
+            ),
           ],
         ),
       ],

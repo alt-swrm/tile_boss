@@ -12,7 +12,7 @@ import 'spread_canvas.dart';
 
 /// Interactive spread: click selects pockets (Shift/Ctrl adds), dragging a
 /// photo pans it, pinch/scroll zooms around the pointer, two-finger twist
-/// rotates.
+/// and Shift+scroll rotate.
 class SpreadEditor extends ConsumerStatefulWidget {
   const SpreadEditor({super.key, required this.spread});
 
@@ -125,11 +125,24 @@ class _SpreadEditorState extends ConsumerState<SpreadEditor> {
     if (hit == null) return;
     final (g, m) = hit;
     final focus = _vp!.toMm(e.localPosition) - _offset(m);
-    final factor = math.exp(-e.scrollDelta.dy / 500);
     ref.read(editorProvider.notifier).setActiveGroup(g.index);
+    final p = g.info!.placement;
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      // Shift+scroll rotates, 2° per wheel notch (53 px in Flutter's
+      // desktop embedders). macOS turns Shift+wheel into horizontal
+      // scrolling.
+      final d = e.scrollDelta.dy != 0 ? e.scrollDelta.dy : e.scrollDelta.dx;
+      _setPlacement(
+        g,
+        PlacementMath.rotateTo(p, focus, p.rotationDeg + d * 2 / 53),
+        coalesce: 'rotate-${g.index}',
+      );
+      return;
+    }
+    final factor = math.exp(-e.scrollDelta.dy / 500);
     _setPlacement(
       g,
-      PlacementMath.zoom(g.info!.placement, focus, factor),
+      PlacementMath.zoom(p, focus, factor),
       coalesce: 'zoom-${g.index}',
     );
   }

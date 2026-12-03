@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tile_boss/app.dart';
@@ -49,10 +50,12 @@ void main() {
     projects.redo();
     expect(state().dirty, isTrue);
 
-    // Save writes the open file without asking.
+    // Save (Ctrl+S) writes the open file without asking.
     await tester.tap(find.text('Spreads').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Save project'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await pumpUntilTrue(tester, () => !state().dirty);
     final saved = File(path).readAsStringSync();
     expect(projectFromJson(json: saved).spreads, hasLength(2));
@@ -83,5 +86,20 @@ void main() {
     await tester.tap(find.byKey(const Key('new-project')));
     await tester.pumpAndSettle();
     expect(find.text('Start a new project?'), findsNothing);
+    // Ctrl+A on Spreads selects every pocket of the spread.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    final ids = c.read(resolvedSpreadProvider).spread!.slots.map((s) => s.id);
+    expect(c.read(editorProvider).selected, ids.toSet());
+
+    // F1 lists the shortcuts.
+    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shortcuts-dialog')), findsOneWidget);
+    expect(find.text('Select all pockets of the spread'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
   });
 }

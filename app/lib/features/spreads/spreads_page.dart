@@ -212,17 +212,17 @@ class _Toolbar extends ConsumerWidget {
           const VerticalDivider(),
           IconButton(
             key: const Key('new-project'),
-            tooltip: 'New project',
+            tooltip: 'New project (${PlatformKeys.label('N')})',
             onPressed: () => newProject(context, ref),
             icon: const Icon(Icons.note_add_outlined),
           ),
           IconButton(
-            tooltip: 'Open project',
+            tooltip: 'Open project (${PlatformKeys.label('O', shift: true)})',
             onPressed: () => openProject(ref),
             icon: const Icon(Icons.file_open_outlined),
           ),
           IconButton(
-            tooltip: 'Save project',
+            tooltip: 'Save project (${PlatformKeys.label('S')})',
             onPressed: () => saveProject(ref),
             icon: const Icon(Icons.save_outlined),
           ),
