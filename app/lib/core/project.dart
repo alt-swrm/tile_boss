@@ -3,20 +3,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'album.dart';
 import 'state.dart';
 
-/// Project plus undo/redo history.
+/// Project plus undo/redo history, the file it was loaded from or saved to,
+/// and the version that file holds.
 class ProjectState {
   const ProjectState({
     required this.project,
     this.undo = const [],
     this.redo = const [],
+    this.path,
+    this.saved,
   });
 
   final Project project;
   final List<Project> undo;
   final List<Project> redo;
 
+  /// The `.tbalbum` file the project was opened from or last saved to.
+  final String? path;
+
+  /// The project as saved (or as started/loaded); null = same as [project].
+  final Project? saved;
+
   bool get canUndo => undo.isNotEmpty;
   bool get canRedo => redo.isNotEmpty;
+
+  /// Changed since it was started, loaded or saved (undoing back to the
+  /// saved version makes it clean again).
+  bool get dirty => saved != null && !identical(project, saved);
+
+  /// Same file and saved version, new project and history.
+  ProjectState next(
+    Project project, {
+    List<Project>? undo,
+    List<Project>? redo,
+  }) => ProjectState(
+    project: project,
+    undo: undo ?? this.undo,
+    redo: redo ?? this.redo,
+    path: path,
+    saved: saved ?? this.project,
+  );
 }
 
 class ProjectNotifier extends Notifier<ProjectState> {
@@ -45,7 +71,7 @@ class ProjectNotifier extends Notifier<ProjectState> {
   /// within a short time form one undo step (e.g. scroll-wheel zoom).
   void apply(Project next, {String? coalesce}) {
     if (_gestureStart != null) {
-      state = ProjectState(project: next, undo: state.undo, redo: state.redo);
+      state = state.next(next);
       return;
     }
     final now = DateTime.now();
@@ -55,8 +81,8 @@ class ProjectNotifier extends Notifier<ProjectState> {
         now.difference(_lastCoalesceAt) < const Duration(milliseconds: 700);
     _lastCoalesceKey = coalesce;
     _lastCoalesceAt = now;
-    state = ProjectState(
-      project: next,
+    state = state.next(
+      next,
       undo: merge ? state.undo : _push(state.undo, state.project),
       redo: const [],
     );
@@ -70,8 +96,8 @@ class ProjectNotifier extends Notifier<ProjectState> {
     final start = _gestureStart;
     _gestureStart = null;
     if (start == null || identical(start, state.project)) return;
-    state = ProjectState(
-      project: state.project,
+    state = state.next(
+      state.project,
       undo: _push(state.undo, start),
       redo: const [],
     );
@@ -80,8 +106,8 @@ class ProjectNotifier extends Notifier<ProjectState> {
   void undo() {
     if (!state.canUndo) return;
     _gestureStart = null;
-    state = ProjectState(
-      project: state.undo.last,
+    state = state.next(
+      state.undo.last,
       undo: state.undo.sublist(0, state.undo.length - 1),
       redo: [...state.redo, state.project],
     );
@@ -90,15 +116,36 @@ class ProjectNotifier extends Notifier<ProjectState> {
   void redo() {
     if (!state.canRedo) return;
     _gestureStart = null;
-    state = ProjectState(
-      project: state.redo.last,
+    state = state.next(
+      state.redo.last,
       undo: _push(state.undo, state.project),
       redo: state.redo.sublist(0, state.redo.length - 1),
     );
   }
 
-  /// Load a project (clears history).
-  void load(Project p) => state = ProjectState(project: p);
+  /// Load a project (clears history), opened from [path] if given.
+  void load(Project p, {String? path}) =>
+      state = ProjectState(project: p, path: path);
+
+  /// The project as it is now was written to [path].
+  void markSaved(String path) => state = ProjectState(
+    project: state.project,
+    undo: state.undo,
+    redo: state.redo,
+    path: path,
+    saved: state.project,
+  );
+
+  /// Start over with the current album: one empty spread, no history, no file.
+  void newProject() {
+    _gestureStart = null;
+    state = ProjectState(
+      project: Project(
+        template: state.project.template,
+        spreads: const [SpreadPlan(groups: [])],
+      ),
+    );
+  }
 
   /// Start with [t] instead of the default preset (no undo step), unless the
   /// project was already edited or loaded.

@@ -144,6 +144,15 @@ class PhotoLibrary extends Notifier<PhotoLibraryState> {
     );
   }
 
+  /// Close every photo and free their memory.
+  void closeAll() {
+    for (final p in _owned.values) {
+      p.dispose();
+    }
+    _owned.clear();
+    state = PhotoLibraryState(loading: state.loading, error: state.error);
+  }
+
   PhotoLibraryState _copy({
     int? loading,
     Object? error = _keep,

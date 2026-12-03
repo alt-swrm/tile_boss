@@ -55,6 +55,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   void _select(int i) => setState(() => _tab = i);
 
+  /// New project (asks about unsaved changes), then the Photos tab.
+  Future<void> _newProject() async {
+    if (await newProject(context, ref) && mounted) _select(0);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -246,6 +251,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         PlatformMenu(
           label: 'File',
           menus: [
+            item(
+              'New Project',
+              _newProject,
+              cmd(LogicalKeyboardKey.keyN, meta: true),
+            ),
             item('Open Photos…', () {
               _select(0);
               pickPhotos(context, ref);
@@ -358,6 +368,11 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final mode = ref.watch(themeModeProvider);
+    final (:file, :dirty) = ref.watch(
+      projectProvider.select(
+        (s) => (file: s.path?.split(RegExp(r'[/\\]')).last, dirty: s.dirty),
+      ),
+    );
     final (icon, label) = switch (mode) {
       ThemeMode.system => (Icons.brightness_auto_outlined, 'Theme: system'),
       ThemeMode.light => (Icons.light_mode_outlined, 'Theme: light'),
@@ -371,7 +386,10 @@ class _Header extends ConsumerWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Text(
-            'One photo, many pockets  ·  core v${coreVersion()}',
+            file == null
+                ? 'One photo, many pockets  ·  core v${coreVersion()}'
+                : '$file${dirty ? '  •' : ''}',
+            key: const Key('project-file'),
             style: text.bodySmall?.copyWith(
               color: text.bodySmall?.color?.withValues(alpha: 0.7),
             ),

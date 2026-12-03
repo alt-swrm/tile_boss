@@ -16,17 +16,65 @@ import 'panels.dart';
 import 'spread_editor.dart';
 import 'spread_strip.dart';
 
-/// Save the project as a `.tbalbum` file (JSON inside).
-Future<void> saveProject(WidgetRef ref) async {
+/// Save the project to its file, or as a new `.tbalbum` file (JSON inside)
+/// when it has none or [ask] is set (Save As).
+Future<void> saveProject(WidgetRef ref, {bool ask = false}) async {
   // Read providers before awaiting: the calling widget may be rebuilt while
   // the dialog is open, and its `ref` is then unusable.
-  final project = ref.read(projectProvider).project;
-  final loc = await FileDialogs.saveLocation(ref, DialogKind.project, const [
-    albumTypes,
-  ], suggestedName: suggestName(null, 'album', albumExt));
-  if (loc == null) return;
-  await File(ensureExt(loc.path, albumExt))
-      .writeAsString(projectToJson(project: project));
+  final state = ref.read(projectProvider);
+  final projects = ref.read(projectProvider.notifier);
+  var path = state.path;
+  if (path == null || ask) {
+    final loc = await FileDialogs.saveLocation(ref, DialogKind.project, const [
+      albumTypes,
+    ], suggestedName: suggestName(state.path, 'album', albumExt));
+    if (loc == null) return;
+    path = ensureExt(loc.path, albumExt);
+  }
+  // The project as it is now (an edit may land while the dialog is open).
+  final project = projects.project;
+  await File(path).writeAsString(projectToJson(project: project));
+  if (identical(projects.project, project)) projects.markSaved(path);
+}
+
+/// Start over with the current album (one empty spread, photos closed),
+/// after asking when there are unsaved changes. Returns whether it did.
+Future<bool> newProject(BuildContext context, WidgetRef ref) async {
+  final projects = ref.read(projectProvider.notifier);
+  final editor = ref.read(editorProvider.notifier);
+  final lib = ref.read(photoLibraryProvider.notifier);
+  if (ref.read(projectProvider).dirty) {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Start a new project?'),
+        content: const Text(
+          'The current project has unsaved changes. They will be lost, and '
+          'its photos closed. The album setup is kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('discard-changes'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard Changes'),
+          ),
+        ],
+      ),
+    );
+    if (discard != true) return false;
+  }
+  projects.newProject();
+  editor.showSpread(0);
+  lib.closeAll();
+  return true;
 }
 
 /// Load a project (`.tbalbum`, or `.json` from older versions) and open its
@@ -52,7 +100,7 @@ Future<void> Function(String path) projectLoader(WidgetRef ref) {
   final lib = ref.read(photoLibraryProvider.notifier);
   return (path) async {
     final project = projectFromJson(json: await File(path).readAsString());
-    projects.load(project);
+    projects.load(project, path: path);
     editor.showSpread(0);
     final paths = {
       for (final s in project.spreads)
@@ -162,6 +210,12 @@ class _Toolbar extends ConsumerWidget {
             icon: const Icon(Icons.redo),
           ),
           const VerticalDivider(),
+          IconButton(
+            key: const Key('new-project'),
+            tooltip: 'New project',
+            onPressed: () => newProject(context, ref),
+            icon: const Icon(Icons.note_add_outlined),
+          ),
           IconButton(
             tooltip: 'Open project',
             onPressed: () => openProject(ref),
