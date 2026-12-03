@@ -123,7 +123,9 @@ pub fn assemble_spread(
     px_per_mm: f64,
 ) -> anyhow::Result<PreviewImage> {
     let started = std::time::Instant::now();
-    let img = crate::export::assemble_spread(&template, &tiles, px_per_mm)?;
+    let img = crate::export::assemble_spread(&template, &tiles, px_per_mm);
+    crate::imaging::trim_heap();
+    let img = img?;
     Ok(PreviewImage {
         width: img.width(),
         height: img.height(),
@@ -146,6 +148,8 @@ pub fn export_project(project: Project, settings: ExportSettings, sink: StreamSi
 }
 
 fn finish(sink: &StreamSink<ExportEvent>, result: crate::export::Result<ExportReport>) {
+    // Full-size decodes and tiles are freed: give the memory back.
+    crate::imaging::trim_heap();
     let _ = match result {
         Ok(report) => {
             let total = report.files.len() as u32;
@@ -183,5 +187,7 @@ pub fn export_calibration(
     template: AlbumTemplate,
     settings: ExportSettings,
 ) -> anyhow::Result<ExportReport> {
-    Ok(crate::export::export_calibration(&template, &settings)?)
+    let report = crate::export::export_calibration(&template, &settings);
+    crate::imaging::trim_heap();
+    Ok(report?)
 }

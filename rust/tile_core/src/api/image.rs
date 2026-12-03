@@ -40,7 +40,10 @@ pub fn open_image(path: String) -> anyhow::Result<SourceImage> {
     let started = Instant::now();
     let p = Path::new(&path);
     let (width, height) = imaging::dimensions(p)?;
-    let preview = browse::thumbnail(p, OPEN_MAX_SIDE)?;
+    let preview = browse::thumbnail(p, OPEN_MAX_SIDE);
+    // The decode buffers are freed by now (also after a failed decode).
+    imaging::trim_heap();
+    let preview = preview?;
     Ok(SourceImage {
         preview,
         width,
@@ -87,6 +90,14 @@ impl SourceImage {
             rgba: rgba.into_raw(),
             elapsed_ms: elapsed_ms(started),
         })
+    }
+}
+
+/// Closing a photo hands its memory back to the system.
+impl Drop for SourceImage {
+    fn drop(&mut self) {
+        self.preview = RgbaImage::new(0, 0);
+        imaging::trim_heap();
     }
 }
 
