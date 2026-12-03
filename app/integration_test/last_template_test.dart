@@ -31,6 +31,9 @@ void main() {
     }
 
     Future<void> show(ProviderContainer c) async {
+      // Close the previous app first: macOS allows one PlatformMenuBar at a
+      // time, and a replaced one only lets go at the end of the frame.
+      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         UncontrolledProviderScope(
           key: UniqueKey(),

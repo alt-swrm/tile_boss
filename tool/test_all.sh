@@ -71,7 +71,7 @@ step() {
     printf 'FAIL  (%ss)  log: %s\n' $((SECONDS - start)) "$log"
     tail -n 25 "$log" | sed 's/^/    │ /'
     # Which tests failed (the tail often shows only a stack trace).
-    grep -E '^(❌|.*\[E\]$)' "$log" | head -n 20 | sed 's/^/    ✗ /' || true
+    grep -E '❌|\[E\]$' "$log" | head -n 20 | sed 's/^/    ✗ /' || true
     RESULTS+=("FAIL  $name")
     FAILED=1
   fi
