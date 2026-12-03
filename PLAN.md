@@ -105,7 +105,9 @@ fn export_project(p: Project, out_dir: String, sink: StreamSink<Progress>) -> Re
 fn calibration_sheet(t: AlbumTemplate, out_dir: String) -> Result<Vec<String>>;
 ```
 
-Flutter never touches full-res pixels; interactive pan/zoom is GPU-rendered
+Flutter never touches full-res pixels (opened photos are kept at preview
+size; only export decodes full size, a few photos at a time); interactive
+pan/zoom is GPU-rendered
 from the preview proxy using the same mapping math (mirrored in Dart from
 `TileMapping`, or fetched on gesture end).
 
@@ -239,3 +241,26 @@ State: Riverpod. Persistence: project + template JSON in app documents dir.
      is smooth with both on (confirmed on the MacBook, 2026-11-27).
 8. **Android** — cargokit ABIs, photo picker, MediaStore save/share, memory limits.
 9. **Extras** — ✅ Split mode UI (Window/Split per group in the Spreads panel), ✅ freeform pockets (per page: "Convert to freeform" keeps every pocket and id; drag with snapping to edges and gaps, Alt places freely; add/duplicate/delete; Mirror/Same follow; "Back to columns"), ✅ HEIC (heifer; AVIF later), Windows.
+
+## 10. Backported from the native rewrite (2026-12-03)
+
+`tile_boss_native_ui` (Rust + GTK/AppKit/Win32) went further in places; ported back:
+
+- Export plans from header sizes, then decodes `photos_at_once` photos at a
+  time (Settings → Performance, default 2) instead of every photo at once.
+- Photos open at preview size (2048 px, JPEG DCT scaling); the full-size
+  image cache is gone.
+- Linux: fixed glibc mmap threshold + `malloc_trim` after open/close/export,
+  so freed photo memory goes back to the system.
+- `.tbalbum` / `.tblayout` file types: dialogs (older `.json` as a second
+  filter), command-line arguments, Finder (Info.plist document types +
+  `tile_boss/files` channel), MIME types in the AppImage.
+- The project remembers its file: Save writes it, Save As asks; unsaved
+  changes are shown in the header; New Project asks before discarding them.
+- Shortcuts on Linux (Ctrl+O/N/S, Shift variants, Ctrl+, Ctrl+Q), Ctrl+A
+  selects all pockets, Shift+scroll rotates, F1 / Ctrl+? lists shortcuts.
+- Result viewer assembles only the spread shown; maps are saved one at a time.
+
+Not ported (Windows only, no Windows build here yet): Known Folders and drive
+letters in the browser's places, hidden/system file attributes.
+
