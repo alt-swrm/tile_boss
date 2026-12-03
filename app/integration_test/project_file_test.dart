@@ -6,9 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tile_boss/app.dart';
 import 'package:tile_boss/core/album.dart';
+import 'package:tile_boss/core/platform_keys.dart';
 import 'package:tile_boss/core/state.dart';
 
 import 'support.dart';
+
+/// Ctrl+[key], Cmd+[key] on macOS.
+Future<void> primaryKey(WidgetTester tester, LogicalKeyboardKey key) async {
+  final mod = PlatformKeys.apple
+      ? LogicalKeyboardKey.metaLeft
+      : LogicalKeyboardKey.controlLeft;
+  await tester.sendKeyDownEvent(mod);
+  await tester.sendKeyEvent(key);
+  await tester.sendKeyUpEvent(mod);
+}
 
 void main() {
   setUpIntegration();
@@ -53,9 +64,7 @@ void main() {
     // Save (Ctrl+S) writes the open file without asking.
     await tester.tap(find.text('Spreads').first);
     await tester.pumpAndSettle();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await primaryKey(tester, LogicalKeyboardKey.keyS);
     await pumpUntilTrue(tester, () => !state().dirty);
     final saved = File(path).readAsStringSync();
     expect(projectFromJson(json: saved).spreads, hasLength(2));
@@ -87,15 +96,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start a new project?'), findsNothing);
     // Ctrl+A on Spreads selects every pocket of the spread.
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await primaryKey(tester, LogicalKeyboardKey.keyA);
     await tester.pump();
     final ids = c.read(resolvedSpreadProvider).spread!.slots.map((s) => s.id);
     expect(c.read(editorProvider).selected, ids.toSet());
 
-    // F1 lists the shortcuts.
-    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    // F1 (⌘? on macOS) lists the shortcuts.
+    if (PlatformKeys.apple) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.slash, character: '?');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    } else {
+      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    }
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('shortcuts-dialog')), findsOneWidget);
     expect(find.text('Select all pockets of the spread'), findsOneWidget);

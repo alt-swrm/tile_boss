@@ -156,23 +156,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!PlatformKeys.apple)
           PlatformKeys.primary(LogicalKeyboardKey.keyY): project.redo,
         for (final key in PlatformKeys.delete) key: _deleteSelection,
-        // On macOS the menu bar has these (key equivalents).
+        // On macOS the menu bar has these too; its key equivalents take
+        // the keys first there.
+        PlatformKeys.primary(LogicalKeyboardKey.keyO): _openPhotos,
+        PlatformKeys.primary(LogicalKeyboardKey.keyN): _newProject,
+        PlatformKeys.primary(LogicalKeyboardKey.keyO, shift: true): () =>
+            openProject(ref),
+        PlatformKeys.primary(LogicalKeyboardKey.keyS): () => saveProject(ref),
+        PlatformKeys.primary(LogicalKeyboardKey.keyS, shift: true): () =>
+            saveProject(ref, ask: true),
+        PlatformKeys.primary(LogicalKeyboardKey.comma): () =>
+            _select(_settingsTab),
         if (!Platform.isMacOS) ...{
-          PlatformKeys.primary(LogicalKeyboardKey.keyO): _openPhotos,
-          PlatformKeys.primary(LogicalKeyboardKey.keyN): _newProject,
-          PlatformKeys.primary(LogicalKeyboardKey.keyO, shift: true): () =>
-              openProject(ref),
-          PlatformKeys.primary(LogicalKeyboardKey.keyS): () => saveProject(ref),
-          PlatformKeys.primary(LogicalKeyboardKey.keyS, shift: true): () =>
-              saveProject(ref, ask: true),
-          PlatformKeys.primary(LogicalKeyboardKey.comma): () =>
-              _select(_settingsTab),
+          // macOS: Quit comes from the app menu.
           PlatformKeys.primary(LogicalKeyboardKey.keyQ): _quit,
           const SingleActivator(LogicalKeyboardKey.f1): () =>
               showShortcuts(context),
-          const CharacterActivator('?', control: true): () =>
-              showShortcuts(context),
         },
+        CharacterActivator(
+          '?',
+          control: !PlatformKeys.apple,
+          meta: PlatformKeys.apple,
+        ): () =>
+            showShortcuts(context),
       },
       child: Focus(
         autofocus: true,
