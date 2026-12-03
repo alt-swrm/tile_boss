@@ -40,6 +40,28 @@ pub fn ensure_photo(path: &Path) -> Result<FileKind> {
 
 pub type Result<T> = std::result::Result<T, ImagingError>;
 
+/// Size as displayed (EXIF orientation applied), read from the header
+/// without decoding the pixels.
+pub fn dimensions(path: &Path) -> Result<(u32, u32)> {
+    if ensure_photo(path)? == FileKind::Heif {
+        return heif::dimensions(path);
+    }
+    let mut decoder = ImageReader::open(path)?
+        .with_guessed_format()?
+        .into_decoder()?;
+    let (w, h) = decoder.dimensions();
+    let swap = matches!(
+        decoder
+            .orientation()
+            .unwrap_or(image::metadata::Orientation::NoTransforms),
+        image::metadata::Orientation::Rotate90
+            | image::metadata::Orientation::Rotate270
+            | image::metadata::Orientation::Rotate90FlipH
+            | image::metadata::Orientation::Rotate270FlipH
+    );
+    Ok(if swap { (h, w) } else { (w, h) })
+}
+
 /// Decode `path` and rotate/flip it according to its EXIF orientation so the
 /// returned pixels are upright.
 pub fn load(path: &Path) -> Result<DynamicImage> {

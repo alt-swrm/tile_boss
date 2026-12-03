@@ -5,6 +5,7 @@ import '../../core/file_dialogs.dart';
 import '../../core/state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../src/rust/api/app.dart';
+import '../../src/rust/api/export.dart';
 
 /// App preferences: appearance, photo picker, storage.
 class SettingsPage extends ConsumerWidget {
@@ -16,6 +17,9 @@ class SettingsPage extends ConsumerWidget {
     final picker = ref.watch(pickerSettingsProvider);
     final setPicker = ref.read(pickerSettingsProvider.notifier).set;
     final dataDir = ref.watch(appDataDirProvider).value?.path;
+    final export = ref.watch(exportSettingsProvider);
+    final setExport = ref.read(exportSettingsProvider.notifier).set;
+    final maxAtOnce = maxPhotosAtOnce();
 
     Widget row(String title, String subtitle, Widget control) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -158,6 +162,57 @@ class SettingsPage extends ConsumerWidget {
                       onChanged: picker.builtIn
                           ? (v) => setPicker(picker.copyWith(showHidden: v))
                           : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Performance', style: text.titleMedium),
+                  row(
+                    'Photos at once when exporting',
+                    'More is faster but needs memory for each photo at full '
+                        'size: about 150 MB for 50 MP',
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Fewer',
+                          onPressed: export.photosAtOnce > 1
+                              ? () => setExport(
+                                  export.copyWith(
+                                    photosAtOnce: export.photosAtOnce - 1,
+                                  ),
+                                )
+                              : null,
+                          icon: const Icon(Icons.remove),
+                        ),
+                        SizedBox(
+                          width: 32,
+                          child: Text(
+                            '${export.photosAtOnce}',
+                            key: const Key('photos-at-once'),
+                            textAlign: TextAlign.center,
+                            style: text.titleMedium,
+                          ),
+                        ),
+                        IconButton(
+                          key: const Key('photos-at-once-more'),
+                          tooltip: 'More',
+                          onPressed: export.photosAtOnce < maxAtOnce
+                              ? () => setExport(
+                                  export.copyWith(
+                                    photosAtOnce: export.photosAtOnce + 1,
+                                  ),
+                                )
+                              : null,
+                          icon: const Icon(Icons.add),
+                        ),
+                      ],
                     ),
                   ),
                 ],

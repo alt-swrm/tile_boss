@@ -57,6 +57,9 @@ Placement convertPlacement({
   to: to,
 );
 
+/// Upper limit for `ExportSettings::photos_at_once`.
+int maxPhotosAtOnce() => RustLib.instance.api.crateApiExportMaxPhotosAtOnce();
+
 ExportSettings defaultExportSettings({required String outDir}) =>
     RustLib.instance.api.crateApiExportDefaultExportSettings(outDir: outDir);
 

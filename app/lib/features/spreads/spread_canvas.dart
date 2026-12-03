@@ -179,11 +179,7 @@ class SpreadPainter extends CustomPainter {
       ..color = colors.active
       ..strokeWidth = 1.5;
     for (final g in guides) {
-      canvas.drawLine(
-        vp.toPx(g.a.dx, g.a.dy),
-        vp.toPx(g.b.dx, g.b.dy),
-        guide,
-      );
+      canvas.drawLine(vp.toPx(g.a.dx, g.a.dy), vp.toPx(g.b.dx, g.b.dy), guide);
     }
   }
 

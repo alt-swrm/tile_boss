@@ -178,6 +178,7 @@ class ExportSettingsNotifier extends PersistedNotifier<ExportSettings> {
           : OutputFormat.values.byName(m['format'] as String),
       jpegQuality: m['jpegQuality'] as int?,
       filePrefix: m['filePrefix'] as String?,
+      photosAtOnce: m['photosAtOnce'] as int?,
     );
   }
 
@@ -188,6 +189,7 @@ class ExportSettingsNotifier extends PersistedNotifier<ExportSettings> {
     'format': s.format.name,
     'jpegQuality': s.jpegQuality,
     'filePrefix': s.filePrefix,
+    'photosAtOnce': s.photosAtOnce,
   };
 }
 
@@ -203,11 +205,13 @@ extension ExportSettingsCopy on ExportSettings {
     OutputFormat? format,
     int? jpegQuality,
     String? filePrefix,
+    int? photosAtOnce,
   }) => ExportSettings(
     outDir: outDir ?? this.outDir,
     dpi: dpi ?? this.dpi,
     format: format ?? this.format,
     jpegQuality: jpegQuality ?? this.jpegQuality,
     filePrefix: filePrefix ?? this.filePrefix,
+    photosAtOnce: photosAtOnce ?? this.photosAtOnce,
   );
 }

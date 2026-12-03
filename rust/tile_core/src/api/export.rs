@@ -59,6 +59,12 @@ pub fn convert_placement(
     ))
 }
 
+/// Upper limit for `ExportSettings::photos_at_once`.
+#[frb(sync)]
+pub fn max_photos_at_once() -> u32 {
+    crate::export::MAX_PHOTOS_AT_ONCE
+}
+
 #[frb(sync)]
 pub fn default_export_settings(out_dir: String) -> ExportSettings {
     ExportSettings {
@@ -67,6 +73,7 @@ pub fn default_export_settings(out_dir: String) -> ExportSettings {
         format: OutputFormat::Jpeg,
         jpeg_quality: 95,
         file_prefix: "s".into(),
+        photos_at_once: crate::export::DEFAULT_PHOTOS_AT_ONCE,
     }
 }
 

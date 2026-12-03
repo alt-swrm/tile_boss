@@ -37,12 +37,17 @@ class ExportSettings {
   /// (`s` → `10x15/s01_L-c1-r2.jpg`); single-spread exports use it as is.
   final String filePrefix;
 
+  /// Photos decoded at full size at once during export: more is faster,
+  /// each one needs about 3 bytes per pixel (150 MB for 50 MP).
+  final int photosAtOnce;
+
   const ExportSettings({
     required this.outDir,
     required this.dpi,
     required this.format,
     required this.jpegQuality,
     required this.filePrefix,
+    required this.photosAtOnce,
   });
 
   @override
@@ -51,7 +56,8 @@ class ExportSettings {
       dpi.hashCode ^
       format.hashCode ^
       jpegQuality.hashCode ^
-      filePrefix.hashCode;
+      filePrefix.hashCode ^
+      photosAtOnce.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -62,7 +68,8 @@ class ExportSettings {
           dpi == other.dpi &&
           format == other.format &&
           jpegQuality == other.jpegQuality &&
-          filePrefix == other.filePrefix;
+          filePrefix == other.filePrefix &&
+          photosAtOnce == other.photosAtOnce;
 }
 
 class ExportedFile {

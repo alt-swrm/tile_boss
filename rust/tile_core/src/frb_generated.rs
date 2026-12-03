@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 308745994;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -413529832;
 
 // Section: executor
 
@@ -799,6 +799,35 @@ fn wire__crate__api__browse__list_dir_impl(
         },
     )
 }
+fn wire__crate__api__export__max_photos_at_once_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "max_photos_at_once",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::export::max_photos_at_once())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__image__open_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1369,12 +1398,14 @@ impl SseDecode for crate::export::ExportSettings {
         let mut var_format = <crate::export::OutputFormat>::sse_decode(deserializer);
         let mut var_jpegQuality = <u8>::sse_decode(deserializer);
         let mut var_filePrefix = <String>::sse_decode(deserializer);
+        let mut var_photosAtOnce = <u32>::sse_decode(deserializer);
         return crate::export::ExportSettings {
             out_dir: var_outDir,
             dpi: var_dpi,
             format: var_format,
             jpeg_quality: var_jpegQuality,
             file_prefix: var_filePrefix,
+            photos_at_once: var_photosAtOnce,
         };
     }
 }
@@ -2118,9 +2149,9 @@ fn pde_ffi_dispatcher_primary_impl(
         15 => wire__crate__api__export__export_project_impl(port, ptr, rust_vec_len, data_len),
         17 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
         19 => wire__crate__api__browse__list_dir_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__image__open_image_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__browse__photo_info_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__browse__thumbnail_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__image__open_image_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__browse__photo_info_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__browse__thumbnail_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2145,15 +2176,16 @@ fn pde_ffi_dispatcher_sync_impl(
         12 => wire__crate__api__export__default_export_settings_impl(ptr, rust_vec_len, data_len),
         16 => wire__crate__api__browse__image_extensions_impl(ptr, rust_vec_len, data_len),
         18 => wire__crate__api__export__inspect_group_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__export__project_from_json_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__export__project_to_json_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__layout__resolve_template_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__layout__standard_print_sizes_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__layout__template_from_json_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__layout__template_to_freeform_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__layout__template_to_json_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__export__tile_mappings_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__browse__user_places_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__export__max_photos_at_once_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__export__project_from_json_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__export__project_to_json_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__layout__resolve_template_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__layout__standard_print_sizes_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__layout__template_from_json_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__layout__template_to_freeform_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__layout__template_to_json_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__export__tile_mappings_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__browse__user_places_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2326,6 +2358,7 @@ impl flutter_rust_bridge::IntoDart for crate::export::ExportSettings {
             self.format.into_into_dart().into_dart(),
             self.jpeg_quality.into_into_dart().into_dart(),
             self.file_prefix.into_into_dart().into_dart(),
+            self.photos_at_once.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2986,6 +3019,7 @@ impl SseEncode for crate::export::ExportSettings {
         <crate::export::OutputFormat>::sse_encode(self.format, serializer);
         <u8>::sse_encode(self.jpeg_quality, serializer);
         <String>::sse_encode(self.file_prefix, serializer);
+        <u32>::sse_encode(self.photos_at_once, serializer);
     }
 }
 
